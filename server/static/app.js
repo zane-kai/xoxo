@@ -570,7 +570,7 @@ function mountBoard(el, cfg) {
   const drag = (k) => canEdit && !(k.g !== undefined && gLocked(k.g));
   const chip = (m, i, from, k) => card && from === "slot"
     ? `<div class="cslot ${isSel(k) ? "sel" : ""}" ${drag(k) ? 'draggable="true"' : ""} data-mid="${esc(m.id)}" data-from="slot">${cfg.quickRemove && drag(k) ? '<button class="cx" type="button" data-unplace="1" title="Put back in the list" aria-label="Put back in the list">&times;</button>' : ""}${cardHtml(m, { mini: true, oneline: cfg.showCp })}${tags(m, i) ? `<div class="tags">${tags(m, i)}</div>` : ""}</div>`
-    : `<div class="chip2 ${cfg.freeSlots ? classRole(m) : from === "slot" ? slotRole(i) : ""} ${m.top10 ? "t10" : m.bestLook ? "bl" : ""} ${isSel(k) ? "sel" : ""}" ${drag(k) ? 'draggable="true"' : ""} data-mid="${esc(m.id)}" data-from="${from}"><span class="n ${nameCls(m)}">${esc(m.name)}</span>${cfg.showRuns && m.runs ? `<span class="runs">(${runsText(m.runs)})</span>` : ""}<span class="s">${esc(m.className)} &middot; ${cfg.showCp ? `${num(m.itemLevel)} GS &middot; ${num(m.combatPower)} CP` : esc(m.itemLevel)}</span>${from === "slot" ? tags(m, i) : (m.free === false ? '<span class="tag warn">not free</span>' : "") + (cfg.warnBelow && m.itemLevel < cfg.warnBelow ? `<span class="tag warn">under ${cfg.warnBelow}</span>` : "")}</div>`;
+    : `<div class="chip2 ${cfg.freeSlots ? classRole(m) : from === "slot" ? slotRole(i) : ""} ${m.top10 ? "t10" : m.bestLook ? "bl" : ""} ${isSel(k) ? "sel" : ""}" ${drag(k) ? 'draggable="true"' : ""} data-mid="${esc(m.id)}" data-from="${from}"><span class="n ${nameCls(m)}">${esc(m.name)}</span>${cfg.showRuns && m.runs ? `<span class="runs">(${runsText(m.runs)})</span>` : ""}<span class="s">${esc(m.className)} &middot; ${cfg.showCp ? `${num(m.itemLevel)} GS &middot; ${num(m.combatPower)} CP` : esc(m.itemLevel)}</span>${cfg.badge ? cfg.badge(m) : ""}${from === "slot" ? tags(m, i) : (m.free === false ? '<span class="tag warn">not free</span>' : "") + (cfg.warnBelow && m.itemLevel < cfg.warnBelow ? `<span class="tag warn">under ${cfg.warnBelow}</span>` : "")}</div>`;
   const draw = () => {
     let html = "", sec = null;
     const gridMode = !card && cfg.groups.some((g) => g.section);
@@ -629,53 +629,225 @@ function mountBoard(el, cfg) {
   draw();
 }
 
-/* ------------------------------------------------------------ Abyss Siege */
+/* ------------------------------------------------------------ Abyss Siege: every Thursday and Saturday at 9 PM Pacific
+   The next siege posts itself and closes at 10 PM Pacific, then the next one opens. Times show in the viewer's own zone.
+   Members can ask to be grouped with up to four people and choose to be signed up every time. Officers arrange the
+   groups, can change one siege's time or skip it, and can make a picture of the groups to paste into Discord. */
+const SG_BUDDIES = 4;
 async function viewSiege(el) {
   const admin = state.me.isAdmin;
-  let d = (await api("/api/siege")).data;
-  const when = () => { if (!d.start) return "TBD"; const [day, time] = d.start.split("T"); return `${dayNice(day)} at ${evTimes(day, time)}`; };
+  let d = null, busy = false;
+  const load = async () => { const r = await api("/api/siege"); if (r.ok) d = r.data; return r.ok; };
+  const at = (s) => { const [day, time] = s.split("T"), [h, m] = time.split(":").map(Number); return ptDate(day, h, m); };
+  const myZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const isPT = /^America\/(Los_Angeles|Vancouver|Tijuana)$/.test(myZone);
+  const dayLong = (dt) => dt.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const timeLocal = (dt) => dt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  const countdown = (dt) => {
+    const ms = dt.getTime() - Date.now();
+    if (ms <= 0) return ms > -3600 * 1000 ? "Happening now" : "Ended";
+    const m = Math.round(ms / 60000), dd = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+    return dd ? `Starts in ${dd} ${dd === 1 ? "day" : "days"} ${h}h` : h ? `Starts in ${h}h ${m % 60}m` : `Starts in ${m}m`;
+  };
+  const withTags = (m) => (m.with || []).map((w) => `<span class="tag sg-with ${w.mutual ? "duo" : ""} ${w.in ? "" : "out"}" title="${w.mutual ? "They asked for each other" : "Asked to be grouped with them"}${w.in ? "" : ". Not signed up for this one"}">${w.mutual ? "&#8644;" : "&rarr;"} ${esc(w.name)}</span>`).join("");
+
   const toCfg = (x) => ({
     groups: x.groups.map((g, i) => ({ title: `Group ${i + 1}`, section: `Force ${g.force}`, slots: g.slots })),
     pool: x.pool, others: x.others, notes: x.notes, saved: x.saved,
     poolTitle: "Signed up, not placed", othersTitle: "Not signed up", emptyText: "Nobody has signed up yet. Groups build themselves as people sign up.",
   });
+
   const render = () => {
-    const me = d.me;
-    el.innerHTML = `<h2>Abyss Siege</h2>
-      <div class="next"><div class="muted">Grouping up begins</div><div class="big">${d.start ? when() : "TBD"}</div>
-        <div class="muted">${d.start ? "Be online and ready to group up." : "An officer will set the time soon."}</div></div>
-      <div class="panel row" style="justify-content:space-between">
-        <div><b style="font-size:18px">${d.count} signed up</b>${me.signedUp ? ` <span class="chip good">You are in${me.className ? " as " + esc(me.className) : ""}</span>` : ""}</div>
-        <div>${me.hasCharacter ? (me.signedUp ? '<button class="btn" id="su">Withdraw</button>' : '<button class="btn primary" id="su">Sign up</button>') : '<span class="muted">Claim your character to sign up.</span>'}</div>
-      </div>
-      ${admin ? `<div class="panel"><div class="row"><label>Grouping up time (Pacific) <input type="datetime-local" id="st" value="${esc(d.start)}" style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--text);color-scheme:dark"></label>
-        <button class="btn primary" id="sv">Set time</button><button class="btn" id="cl">Back to TBD</button><button class="btn bad" id="rs" style="margin-left:auto">New siege (clear sign-ups)</button></div></div>` : ""}
-      <div id="sb"></div>`;
-    const su = el.querySelector("#su");
-    if (su) su.onclick = async () => {
-      su.disabled = true;
-      const r = await api("/api/siege/signup", { method: me.signedUp ? "DELETE" : "POST", body: {} });
-      if (!r.ok) { toast(r.data.error || "Could not update"); su.disabled = false; return; }
-      d = r.data; render();
-      toast(d.me.signedUp ? `You're signed up. Grouping up begins: ${d.start ? when().replace(/<[^>]+>/g, "") : "TBD"}` : "You withdrew from the siege");
-    };
-    if (admin) {
-      const put = async (start) => { const r = await api("/api/siege/time", { method: "PUT", body: { start } }); if (r.ok) { d = r.data; render(); toast(start ? "Time set" : "Time cleared"); } else toast(r.data.error || "Could not save"); };
-      el.querySelector("#sv").onclick = () => put(el.querySelector("#st").value);
-      el.querySelector("#cl").onclick = () => put("");
-      el.querySelector("#rs").onclick = async () => { if (!confirm("Start a new siege? This clears every sign-up, the groups and the time.")) return; const r = await api("/api/siege/reset", { method: "POST", body: {} }); if (r.ok) { d = r.data; render(); toast("Ready for the next siege"); } };
-    }
+    if (!el.isConnected) return;
+    const me = d.me, start = at(d.start), nextAt = d.next ? at(d.next) : null;
+    const status = me.signedUp ? `<span class="lr-chip in">You're in${me.className ? " · " + esc(me.className) : ""}</span>` : "";
+    const buddyChips = me.buddies.map((b) => `<span class="sg-bud" style="--c:${(CLS[b.className] || [0, "#999"])[1]}"><b>${esc(b.name)}</b>${b.in ? "" : '<small>not signed up yet</small>'}<button type="button" data-unbud="${esc(b.id)}" aria-label="Remove ${esc(b.name)}">&times;</button></span>`).join("");
+    el.innerHTML = `<div class="sg">
+      <div class="lr-phead"><div><h2>Abyss Siege</h2>
+        <div class="sub">Every Thursday and Saturday at 9 PM Pacific. When one ends at 10 PM, sign-ups for the next one open on their own.</div></div>
+        ${admin ? '<div class="lr-pacts"><button class="btn primary" type="button" id="sgpost">Post to Discord</button></div>' : ""}</div>
+
+      <section class="sg-next ${me.signedUp ? "in" : ""}" aria-label="Next siege">
+        <div class="sg-date"><span>${start.toLocaleDateString("en-US", { weekday: "short" })}</span><b>${start.getDate()}</b><span>${start.toLocaleDateString("en-US", { month: "short" })}</span></div>
+        <div class="sg-info">
+          <span class="lr-lbl">Next siege</span>
+          <h3>${esc(dayLong(start))} &middot; ${esc(timeLocal(start))}</h3>
+          <div class="lr-meta">${isPT ? "" : `<span class="lr-t">${esc(zoneTime(start, "America/Los_Angeles", true, true))} for the legion</span>`}<span class="lr-cdn" data-cd="${start.getTime()}">${countdown(start)}</span>${d.custom ? '<span class="lr-chip">Time changed for this one</span>' : ""}</div>
+          ${nextAt ? `<p class="lr-note">After this: ${esc(dayLong(nextAt))} at ${esc(timeLocal(nextAt))}</p>` : ""}
+        </div>
+        <div class="sg-count"><b>${d.count}</b><span class="lr-lbl">signed up</span></div>
+        <div class="lr-act">${status}<div class="lr-row">${!me.hasCharacter ? '<button class="btn small" type="button" data-go="profile">Link your character to sign up</button>'
+          : me.signedUp ? '<button class="btn small" type="button" id="sgout">Can\'t make it</button>' : '<button class="btn small primary" type="button" id="sgin">Sign up</button>'}</div></div>
+      </section>
+
+      ${me.hasCharacter ? `<section class="sg-prefs" aria-label="Your siege settings">
+        <div class="sg-pref">
+          <span class="lr-lbl">Group me with <small>optional · up to ${SG_BUDDIES}</small></span>
+          <div class="sg-buds">${buddyChips || '<span class="lr-small">Nobody picked. Officers will place you wherever you fit.</span>'}</div>
+          ${me.buddies.length < SG_BUDDIES ? `<div class="sg-add"><input type="text" id="sgbud" list="sgml" placeholder="Type a member's name" autocomplete="off" aria-label="Member to be grouped with"><button class="btn small" type="button" id="sgbudadd">Add</button></div>
+            <datalist id="sgml">${d.members.filter((m) => !me.buddies.some((b) => b.id === m.id)).map((m) => `<option value="${esc(m.name)}">${esc(m.className || "")}</option>`).join("")}</datalist>` : ""}
+          <span class="lr-small">Officers see this when they make the groups, and the auto-build keeps you together when it can. It carries over to every siege.</span>
+        </div>
+        <label class="lr-check sg-auto"><input type="checkbox" id="sgauto" ${me.auto ? "checked" : ""}><span>Always sign me up<small>You're signed up for every siege on your own. Press Can't make it when you'll miss one.</small></span></label>
+      </section>` : ""}
+
+      ${admin ? `<section class="sg-off" aria-label="Officer tools">
+        <span class="lr-lbl">This siege only</span>
+        <label class="sg-tm">Start time (Pacific) <input type="time" id="sgtime" value="${esc(d.start.slice(11))}"></label>
+        <button class="btn small" type="button" id="sgtimesave">Change time</button>
+        ${d.custom ? '<button class="btn small lr-ghost" type="button" id="sgtimeback">Back to 9 PM</button>' : ""}
+        <button class="btn small bad" type="button" id="sgskip">Skip this siege</button>
+        ${d.skipped.length ? `<span class="sg-skips">${d.skipped.map((k) => `<span class="lr-chip">Skipped ${esc(dayNice(k))}</span><button class="btn small lr-ghost" type="button" data-unskip="${k}">Undo</button>`).join("")}</span>` : ""}
+      </section>` : ""}
+
+      <div class="lr-sec"><h3>Groups</h3><small>${admin ? "Arrows show who asked to be grouped with whom. Two-way arrows: they asked for each other." : "Officers set the groups before the siege. They can change until it starts."}</small></div>
+      <div id="sb"></div>
+      ${d.past.length ? `<div class="lr-sec"><h3>Past sieges</h3><small>How many signed up</small></div><div class="lr-past">${d.past.map((p) => `<div class="lr-prow"><span class="lr-pd">${esc(dayNice(p.key))}</span><span class="lr-pw">Abyss Siege</span><span class="lr-res"><span class="lr-chip">${p.count} signed up</span></span></div>`).join("")}</div>` : ""}
+    </div>`;
+
     mountBoard(el.querySelector("#sb"), Object.assign(toCfg(d), {
-      canEdit: admin, render: "row", freeSlots: true, fourAcross: true, sections: ["Force 1", "Force 2", "Force 3", "Force 4"],
+      canEdit: admin, render: "row", freeSlots: true, fourAcross: true, sections: ["Force 1", "Force 2", "Force 3", "Force 4"], badge: withTags,
       onChange: async (g, secs) => {
         const groups = g.map((ids, i) => ({ force: +String(secs[i] || "Force 3").replace("Force ", ""), ids }));
-        const r = await api("/api/siege/plan", { method: "PUT", body: { groups } });
-        if (!r.ok) { toast(r.data.error || "Could not save"); return null; }
-        d = r.data; el.querySelector(".big").innerHTML = d.start ? when() : "TBD"; return toCfg(d);
+        const r = await api("/api/siege/plan", { method: "PUT", body: { key: d.key, groups } });
+        if (!r.ok) { toast(r.data.error || "Could not save"); if (r.status === 409) { await load(); render(); } return null; }
+        d = r.data; return toCfg(d);
       },
-      onReset: async () => { const r = await api("/api/siege/plan", { method: "DELETE" }); d = r.data; return toCfg(d); },
+      onReset: async () => { const r = await api("/api/siege/plan", { method: "DELETE", body: { key: d.key } }); if (r.ok) d = r.data; return toCfg(d); },
     }));
   };
+
+  const send = async (url, body, method = "POST") => {
+    if (busy) return null;
+    busy = true;
+    const r = await api(url, { method, body: body || {} });
+    busy = false;
+    if (!r.ok) { toast(r.data.error || "That didn't work. Try again."); if (r.status === 409) { await load(); render(); } return null; }
+    d = r.data; render(); return d;
+  };
+  const prefs = (buddies, auto) => send("/api/siege/prefs", { buddies, auto }, "PUT");
+
+  el.onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b || !b.closest(".sg")) return;
+    if (b.dataset.go) return goTab(b.dataset.go);
+    if (b.id === "sgin") { if (await send("/api/siege/signup")) toast(`You're signed up. See you ${dayLong(at(d.start))} at ${timeLocal(at(d.start))}.`); return; }
+    if (b.id === "sgout") { if (await send("/api/siege/signup", {}, "DELETE")) toast("Got it. You're marked as not coming to this one."); return; }
+    if (b.dataset.unbud) return prefs(d.me.buddies.map((x) => x.id).filter((x) => x !== b.dataset.unbud), d.me.auto);
+    if (b.id === "sgbudadd") {
+      const box = el.querySelector("#sgbud"), name = box.value.trim().toLowerCase();
+      if (!name) return box.focus();
+      const m = d.members.find((x) => (x.name || "").toLowerCase() === name);
+      if (!m) { toast("No member by that name. Pick one from the list."); return box.focus(); }
+      if (await prefs([...d.me.buddies.map((x) => x.id), m.id], d.me.auto)) toast(`Saved. Officers will see you want to be grouped with ${m.name}.`);
+      return;
+    }
+    if (b.id === "sgtimesave") { const t = el.querySelector("#sgtime").value; if (await send("/api/siege/time", { key: d.key, time: t }, "PUT")) toast("Time changed for this siege. The next ones stay at 9 PM."); return; }
+    if (b.id === "sgtimeback") { if (await send("/api/siege/time", { key: d.key, time: "" }, "PUT")) toast("Back to 9 PM Pacific."); return; }
+    if (b.id === "sgskip") {
+      if (!confirm(`Skip the siege on ${dayNice(d.key)}? Sign-ups move on to the next one.`)) return;
+      if (await send("/api/siege/skip", { key: d.key, skip: true })) toast(`Skipped. The next siege is ${dayNice(d.key)}.`);
+      return;
+    }
+    if (b.dataset.unskip) { if (await send("/api/siege/skip", { key: b.dataset.unskip, skip: false })) toast("That siege is back on."); return; }
+    if (b.id === "sgpost") return postImage(b);
+  };
+  el.onchange = (e) => { if (e.target.id === "sgauto") prefs(d.me.buddies.map((x) => x.id), e.target.checked).then((r) => r && toast(r.me.auto ? "You'll be signed up for every siege." : "Okay. Sign up for each siege yourself.")); };
+  el.onkeydown = (e) => { if (e.target.id === "sgbud" && e.key === "Enter") { e.preventDefault(); el.querySelector("#sgbudadd").click(); } };
+
+  /* ---------- Post to Discord: a picture of the groups, drawn here so it is always sharp ---------- */
+  async function postImage(btn) {
+    btn.disabled = true;
+    try {
+      const blob = await drawGroups();
+      let copied = false;
+      if (navigator.clipboard && window.ClipboardItem) {
+        try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch (x) { copied = false; }
+      }
+      const url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = `abyss-siege-${d.key}.png`;
+      if (!copied) { document.body.appendChild(a); a.click(); a.remove(); }
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      toast(copied ? "Picture copied. Paste it in Discord with Ctrl+V." : "Picture saved. Drag it into Discord.");
+    } catch (x) { toast("Could not make the picture. Try again."); }
+    btn.disabled = false;
+  }
+  async function drawGroups() {
+    try { await document.fonts.ready; } catch (x) { /* fonts not ready: the fallback looks fine */ }
+    const wide = "Archivo, 'Arial Black', sans-serif", body = "Inter, Arial, sans-serif";
+    const start = at(d.start), forces = [1, 2, 3, 4].map((f) => ({ f, groups: d.groups.map((g, i) => ({ ...g, n: i + 1 })).filter((g) => g.force === f && g.slots.some(Boolean)) })).filter((x) => x.groups.length);
+    const P = 48, GAP = 22, cols = Math.max(1, forces.length), colW = 310, W = Math.max(1000, P * 2 + cols * colW + GAP * (cols - 1));
+    const ROW = 30, GH = 34 + 5 * ROW + 18;
+    const colH = Math.max(0, ...forces.map((x) => x.groups.length * GH));
+    const pool = d.pool || [];
+    const H = 210 + colH + (pool.length ? 90 : 0) + 60;
+    const cv = document.createElement("canvas"), sc = 2;
+    cv.width = W * sc; cv.height = H * sc;
+    const c = cv.getContext("2d");
+    c.scale(sc, sc);
+    const font = (w, size, fam, stretch) => { c.font = `${w} ${size}px ${fam}`; if ("fontStretch" in c) c.fontStretch = stretch || "normal"; };
+    const fit = (t, max) => { if (c.measureText(t).width <= max) return t; while (t.length > 1 && c.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; };
+    c.fillStyle = "#0b0b0b"; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#e3141e"; c.fillRect(0, 0, W, 6);
+    // header
+    font(800, 14, wide, "expanded"); c.fillStyle = "#e3141e"; c.textBaseline = "alphabetic";
+    c.fillText("XOXO · TWICE LEGION", P, P + 14);
+    font(900, 64, wide, "condensed"); c.fillStyle = "#fff";
+    c.fillText("ABYSS SIEGE", P, P + 80);
+    font(600, 22, body); c.fillStyle = "#f4f4f4";
+    const pt = zoneTime(start, "America/Los_Angeles", true, true), et = zoneTime(start, "America/New_York", true, true);
+    c.fillText(`${dayLong(start)} · ${pt} / ${et}`, P, P + 118);
+    font(800, 14, wide, "expanded"); c.fillStyle = "rgba(244,244,244,.6)"; c.textAlign = "right";
+    c.fillText(`${d.count} SIGNED UP`, W - P, P + 14);
+    c.textAlign = "left";
+    // forces
+    const top = 210;
+    forces.forEach((fx, ci) => {
+      const x = P + ci * (colW + GAP);
+      font(900, 15, wide, "expanded"); c.fillStyle = "#fff";
+      c.fillRect(x, top - 26, 9, 9); c.fillStyle = "#e3141e"; c.fillRect(x, top - 26, 9, 9);
+      c.fillStyle = "#fff"; c.fillText(`FORCE ${fx.f}`, x + 18, top - 17);
+      fx.groups.forEach((g, gi) => {
+        const y = top + gi * GH;
+        c.fillStyle = "#151515"; c.fillRect(x, y, colW, GH - 14);
+        c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, colW - 1, GH - 15);
+        font(800, 12, wide, "expanded"); c.fillStyle = "rgba(244,244,244,.6)";
+        c.fillText(`GROUP ${g.n}`, x + 14, y + 22);
+        g.slots.forEach((m, si) => {
+          const ry = y + 34 + si * ROW;
+          if (!m) { font(500, 15, body); c.fillStyle = "rgba(244,244,244,.3)"; c.fillText("Open", x + 30, ry + 19); return; }
+          const col = (CLS[m.className] || [0, "#999"])[1];
+          c.fillStyle = col; c.fillRect(x + 14, ry + 7, 8, 16);
+          font(700, 16, body); c.fillStyle = "#fff";
+          const gs = num(m.itemLevel);
+          font(500, 13, body); const gw = c.measureText(gs).width;
+          font(700, 16, body); c.fillText(fit(m.name || "?", colW - 60 - gw), x + 30, ry + 20);
+          font(500, 13, body); c.fillStyle = "rgba(244,244,244,.55)"; c.textAlign = "right"; c.fillText(gs, x + colW - 14, ry + 20); c.textAlign = "left";
+        });
+      });
+    });
+    if (!forces.length) { font(600, 22, body); c.fillStyle = "rgba(244,244,244,.6)"; c.fillText("Nobody has signed up yet.", P, top + 20); }
+    let y = top + colH + 16;
+    if (pool.length) {
+      font(800, 12, wide, "expanded"); c.fillStyle = "rgba(244,244,244,.6)"; c.fillText(`NOT PLACED YET (${pool.length})`, P, y + 14);
+      font(500, 16, body); c.fillStyle = "#f4f4f4";
+      c.fillText(fit(pool.map((m) => m.name).join(", "), W - P * 2), P, y + 42);
+      y += 90;
+    }
+    font(500, 13, body); c.fillStyle = "rgba(244,244,244,.45)";
+    c.fillText("Sign up and see your group in the legion hub · Abyss Siege every Thursday and Saturday at 9 PM Pacific", P, H - 28);
+    return await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("no image"))), "image/png"));
+  }
+
+  // keeps the countdown fresh, and moves on to the next siege when this one closes
+  const tick = setInterval(async () => {
+    if (!el.isConnected || !el.querySelector(".sg")) return clearInterval(tick);
+    const cd = el.querySelector("[data-cd]");
+    if (cd) cd.textContent = countdown(new Date(+cd.dataset.cd));
+    if (d && at(d.start).getTime() + 3600 * 1000 <= Date.now() && !busy) { busy = true; await load(); busy = false; render(); }
+  }, 30000);
+
+  el.innerHTML = '<div class="muted">Loading...</div>';
+  if (!(await load())) { el.innerHTML = '<div class="muted">Siege could not be loaded. Try again in a moment.</div>'; return; }
   render();
 }
 
@@ -1024,8 +1196,8 @@ async function viewCalendar(el) {
     let live = siege.count > 0, [day, time] = siege.start ? siege.start.split("T") : [];
     if (siege.start) { const [h, m] = time.split(":").map(Number); live = ptDate(day, h, m).getTime() > Date.now() - 24 * 3600 * 1000; }   // hides itself a day after the siege
     if (!live) return "";
-    return `<div class="next siege"><div class="muted">Abyss Siege</div><div class="big">${siege.start ? `${esc(dayNice(day))} at <b>${evTimes(day, time)}</b>` : "Grouping up time: TBD"}</div>
-      <div class="muted">${siege.start ? "Grouping up begins then. " : "An officer will set the time soon. "}${siege.count} signed up.</div>
+    return `<div class="next siege"><div class="muted">Abyss Siege</div><div class="big">${esc(dayNice(day))} at <b>${evTimes(day, time)}</b></div>
+      <div class="muted">Every Thursday and Saturday. ${siege.count} signed up.</div>
       <div class="row" style="margin-top:12px">${siege.hasCharacter ? `<button class="btn ${siege.signedUp ? "" : "primary"}" id="sgsu">${siege.signedUp ? "Withdraw" : "Sign up"}</button>` : ""}<button class="btn" id="sgsee">See the groups</button></div></div>`;
   };
   const cname = (k) => (cfg.content.find((c) => c.key === k) || {}).name || "";
@@ -1038,7 +1210,7 @@ async function viewCalendar(el) {
     const y = month.getFullYear(), m = month.getMonth(), first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate();
     const now = nowPT(), today = now.slice(0, 10);
     const upcoming = events.filter((e) => e.day + "T" + e.time >= now).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time));
-    const nxt = upcoming[0];
+    const nxt = upcoming.find((e) => e.kind !== "siege");
     let cells = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<div class="dow">${d}</div>`).join("");
     for (let i = 0; i < lead; i++) cells += "<div></div>";
     for (let d = 1; d <= dim; d++) {
@@ -1047,7 +1219,7 @@ async function viewCalendar(el) {
     }
     const shown = selDay ? events.filter((e) => e.day === selDay) : upcoming.slice(0, 8);
     const evRow = (e) => `<div class="evrow" id="e${e.id}"><div class="when">${esc(dayNice(e.day))}<small>${evTimes(e.day, e.time)}</small></div><div style="flex:1"><b>${esc(e.title)}</b>${e.content ? ` <span class="chip">${esc(cname(e.content))}</span>` : ""}<div class="muted">${esc(e.note)}</div></div>
-      ${e.kind === "ludra" ? `<div class="acts">${e.mine ? '<span class="chip">You\'re in</span>' : ""}<button class="btn small" data-golu="1">Open Ludra</button></div>`
+      ${e.kind ? `<div class="acts">${e.mine ? '<span class="chip">You\'re in</span>' : ""}<button class="btn small" data-gotab="${e.kind}">Open ${e.kind === "siege" ? "Siege" : "Ludra"}</button></div>`
         : me.isAdmin ? `<div class="acts"><button class="btn small" data-ee="${e.id}">Edit</button><button class="btn small bad" data-ed="${e.id}">Delete</button></div>` : ""}</div>`;
     el.innerHTML = `<h2>Calendar</h2><div class="sub" style="margin-bottom:14px">Everything ${esc(brand())} has planned. Times show Pacific and Eastern.</div><div class="homewrap calwrap"><div class="homemain">
       ${siegeCard()}
@@ -1071,7 +1243,7 @@ async function viewCalendar(el) {
       toast(siege.signedUp ? `You're signed up for Abyss Siege. Grouping up begins: ${siege.start ? evTimes(...siege.start.split("T")) : "TBD"}` : "You withdrew from Abyss Siege"); draw();
     };
     const allv = el.querySelector("#allv"); if (allv) allv.onclick = () => { selDay = null; draw(); };
-    el.querySelectorAll("[data-golu]").forEach((b) => (b.onclick = () => goTab("ludra")));   // Ludra runs are changed on the Ludra page
+    el.querySelectorAll("[data-gotab]").forEach((b) => (b.onclick = () => goTab(b.dataset.gotab)));   // Ludra runs and sieges are changed on their own pages
     const add = el.querySelector("#addev");
     if (add) add.onclick = async () => {
       const r = await api("/api/events", { method: "POST", body: readForm(el.querySelector("#addpanel")) });
@@ -1140,7 +1312,7 @@ async function viewHome(el) {
   };
 
   // next up, with a countdown
-  const nxt = events.find((e) => e.day + "T" + e.time >= nowKey);
+  const nxt = events.find((e) => e.day + "T" + e.time >= nowKey && e.kind !== "siege");   // the siege has its own line above
   const cname = (k) => (state.cfg.content.find((x) => x.key === k) || {}).name || "";
   const nextTile = nxt ? (() => {
     const [h, m] = nxt.time.split(":").map(Number), at = ptDate(nxt.day, h, m);

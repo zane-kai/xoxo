@@ -154,6 +154,12 @@ CREATE TABLE IF NOT EXISTS ludra_runs(
   created_by TEXT, result TEXT, repeated INTEGER DEFAULT 0, tbd INTEGER DEFAULT 0, created_at INTEGER);
 CREATE TABLE IF NOT EXISTS ludra_signups(
   run_id TEXT, discord_id TEXT, team INTEGER, joined_at INTEGER, PRIMARY KEY(run_id, discord_id));
+CREATE TABLE IF NOT EXISTS siege_entries(
+  siege TEXT, discord_id TEXT, status TEXT, created_at INTEGER, PRIMARY KEY(siege, discord_id));
+CREATE TABLE IF NOT EXISTS siege_plans(
+  siege TEXT PRIMARY KEY, plan TEXT);
+CREATE TABLE IF NOT EXISTS siege_prefs(
+  discord_id TEXT PRIMARY KEY, auto INTEGER DEFAULT 0, buddies TEXT);
 """
 
 
@@ -1149,7 +1155,13 @@ def api_events():
              "day": r["day"], "time": r["start_time"], "content": "ludra_hard" if r["mode"] == "hard" else "ludra_normal",
              "note": f"{len(placed)} of {LUDRA_SPOTS} signed up" + (f". {r['note']}" if r["note"] else ""), "mine": me in placed}
             for r, placed in ludra_entries(since)]
-    out = sorted([event_json(r) for r in rows] + runs, key=lambda e: (e["day"], e["time"]))
+    # Abyss Siege every Thursday and Saturday. Changed on the Siege page.
+    cur = siege_current()
+    signed = siege_signed(cur, approved_members()) if cur else set()
+    sieges = [{"id": "siege-" + k, "kind": "siege", "title": "Abyss Siege", "day": k, "time": siege_start(k).strftime("%H:%M"), "content": "",
+               "note": f"{len(signed)} signed up" if k == cur else "Sign-ups open after the one before ends", "mine": k == cur and me in signed}
+              for k in siege_upcoming(since=date.fromisoformat(since))]
+    out = sorted([event_json(r) for r in rows] + runs + sieges, key=lambda e: (e["day"], e["time"]))
     return jsonify(events=out)
 
 
@@ -1181,6 +1193,9 @@ def api_public_events():
     # planned Ludra runs: just the mode, never who is in them
     out += [{"id": "ludra-" + r["id"], "game": "Aion 2", "title": "Ludra Raid", "day": r["day"], "time": r["start_time"],
              "content": "Hard mode" if r["mode"] == "hard" else "Normal mode"} for r, _ in ludra_entries(since)[:12]]
+    out += [{"id": "siege-" + k, "game": "Aion 2", "title": "Abyss Siege", "day": k, "time": siege_start(k).strftime("%H:%M"), "content": "Every Thu & Sat"}
+            for k in [k for k in siege_upcoming(days=15, since=pacific_now().date() - timedelta(days=1))
+                      if siege_start(k) + timedelta(hours=SIEGE_OPEN_HOURS) > pacific_now()][:2]]
     out.sort(key=lambda e: (e["day"], e["time"]))
     resp = jsonify(events=out[:12])
     resp.headers["Cache-Control"] = "no-store"   # a new or changed event shows on the main site straight away
@@ -1463,15 +1478,147 @@ def kv_set(k, v):
     c.commit()
 
 
-def build_siege(members, notes):
+# ---------------------------------------------------------------- Abyss Siege: every Thursday and Saturday at 9 PM Pacific
+# Each siege posts itself. Sign-ups for one close an hour after it starts (10 PM Pacific); then the next one opens.
+# Nothing runs on a timer: which siege is next is worked out whenever someone opens the page.
+# Members can ask to be grouped with up to four people, and can choose to be signed up for every siege automatically.
+# Officers can change one siege's time or skip one, and arrange the groups.
+SIEGE_DAYS = (3, 5)          # Thursday and Saturday (Monday is 0)
+SIEGE_TIME = "21:00"         # Pacific
+SIEGE_OPEN_HOURS = 1         # a siege stays the current one until an hour after it starts
+SIEGE_BUDDIES = 4            # people one member can ask to be grouped with (a party is 5)
+SIEGE_AHEAD_DAYS = 42        # how far ahead sieges show on the Calendar
+
+
+def skv(k):
+    """Officers' siege changes (a changed time, a skipped day), read once per request."""
+    if "siege_kv" not in g:
+        g.siege_kv = {r["k"]: r["value"] for r in db().execute("SELECT k, value FROM siege_kv WHERE substr(k, 1, 6)=?", ("siege_",)).fetchall()}
+    return g.siege_kv.get(k)
+
+
+def siege_start(key):
+    """The start of the siege on this day (YYYY-MM-DD), with an officer's changed time if there is one."""
+    return datetime.strptime(key + " " + (skv("siege_time:" + key) or SIEGE_TIME), "%Y-%m-%d %H:%M")
+
+
+def siege_skipped(key):
+    return bool(skv("siege_skip:" + key))
+
+
+def siege_days(start_day, days):
+    d = start_day
+    for _ in range(days):
+        if d.weekday() in SIEGE_DAYS:
+            yield d.isoformat()
+        d += timedelta(days=1)
+
+
+def siege_current():
+    """The siege people sign up for now: the first one, not skipped, that hasn't closed yet."""
+    now = pacific_now()
+    for key in siege_days(now.date() - timedelta(days=1), 60):
+        if not siege_skipped(key) and siege_start(key) + timedelta(hours=SIEGE_OPEN_HOURS) > now:
+            return key
+    return None
+
+
+def siege_upcoming(days=SIEGE_AHEAD_DAYS, since=None):
+    """Sieges that aren't skipped, from 'since' (a date) on, for the Calendar."""
+    now = pacific_now()
+    start = since or now.date()
+    return [k for k in siege_days(start, (now.date() - start).days + days) if not siege_skipped(k)]
+
+
+def siege_move_old():
+    """Once: the sign-ups and saved groups from before the automatic schedule move to the next siege."""
+    if kv_get("siege_moved"):
+        return
+    key, c = siege_current(), db()
+    if key:
+        for r in c.execute("SELECT discord_id, created_at FROM siege_signups").fetchall():
+            if not c.execute("SELECT 1 FROM siege_entries WHERE siege=? AND discord_id=?", (key, r["discord_id"])).fetchone():
+                c.execute("INSERT INTO siege_entries(siege, discord_id, status, created_at) VALUES(?,?,?,?)", (key, r["discord_id"], "in", r["created_at"] or int(time.time())))
+        old = kv_get("plan")
+        if old and not c.execute("SELECT 1 FROM siege_plans WHERE siege=?", (key,)).fetchone():
+            c.execute("INSERT INTO siege_plans(siege, plan) VALUES(?,?)", (key, old))
+        c.commit()
+    kv_set("siege_moved", "1")
+
+
+def siege_prefs():
+    """discord id -> {"auto": bool, "buddies": [ids]}"""
+    out = {}
+    for r in db().execute("SELECT discord_id, auto, buddies FROM siege_prefs").fetchall():
+        try:
+            b = json.loads(r["buddies"] or "[]")
+        except ValueError:
+            b = []
+        out[r["discord_id"]] = {"auto": bool(r["auto"]), "buddies": [x for x in b if isinstance(x, str)][:SIEGE_BUDDIES]}
+    return out
+
+
+def siege_fill_auto(key, people, prefs):
+    """Signs up everyone who chose 'always sign me up' and hasn't answered for this siege yet."""
+    c = db()
+    have = {r["discord_id"] for r in c.execute("SELECT discord_id FROM siege_entries WHERE siege=?", (key,)).fetchall()}
+    added = False
+    for did, p in prefs.items():
+        if p["auto"] and did in people and did not in have:
+            try:
+                c.execute("INSERT INTO siege_entries(siege, discord_id, status, created_at) VALUES(?,?,?,?)", (key, did, "in", int(time.time())))
+                added = True
+            except INTEGRITY_ERRORS:   # two visits at once
+                c.rollback()
+    if added:
+        c.commit()
+
+
+def siege_signed(key, people):
+    return {r["discord_id"] for r in db().execute("SELECT discord_id FROM siege_entries WHERE siege=? AND status='in'", (key,)).fetchall()} & set(people)
+
+
+def siege_set(key, did, status):
+    c = db()
+    c.execute("DELETE FROM siege_entries WHERE siege=? AND discord_id=?", (key, did))
+    c.execute("INSERT INTO siege_entries(siege, discord_id, status, created_at) VALUES(?,?,?,?)", (key, did, status, int(time.time())))
+    c.commit()
+
+
+def buddy_clusters(ids, want):
+    """People who asked to be grouped together (either one asking is enough), as groups of ids. Only groups of 2 or more."""
+    ids, parent = set(ids), {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for a in ids:
+        for b in want.get(a, []):
+            if b in ids and b != a:
+                parent[find(a)] = find(b)
+    groups = {}
+    for x in ids:
+        groups.setdefault(find(x), []).append(x)
+    return [g for g in groups.values() if len(g) > 1]
+
+
+def build_siege(members, notes, want=None):
     """Parties of 5: a Gladiator or Templar and a Cleric in every party, the rest filled so classes are spread out.
-    Assassins always go to Force 3 in parties of their own. Force 1 and 2 hold four parties each and anything beyond
-    that goes to Force 4."""
-    assassins = sorted([m for m in members if m["className"] == "Assassin"], key=lambda m: -m["itemLevel"])
+    People who asked to be grouped together go in the same party first. Assassins always go to Force 3 in parties
+    of their own. Force 1 and 2 hold four parties each and anything beyond that goes to Force 4."""
+    want = want or {}
+    byid = {m["id"]: m for m in members}
+    assassins = [m for m in members if m["className"] == "Assassin"]
+    # assassins who asked for each other sit next to each other, so they land in the same party of five
+    a_order, a_seen = [], set()
+    for grp in sorted(buddy_clusters([m["id"] for m in assassins], want), key=lambda g: -len(g)):
+        for i in sorted(grp, key=lambda i: -byid[i]["itemLevel"]):
+            a_order.append(byid[i]); a_seen.add(i)
+    a_order += sorted([m for m in assassins if m["id"] not in a_seen], key=lambda m: -m["itemLevel"])
     rest = [m for m in members if m["className"] != "Assassin"]
-    tanks = sorted([m for m in rest if m["className"] in TANKS], key=lambda m: -m["itemLevel"])
-    clerics = sorted([m for m in rest if m["className"] == "Cleric"], key=lambda m: -m["itemLevel"])
-    others = [m for m in rest if m["className"] not in TANKS and m["className"] != "Cleric"]
     n = len(rest)
     regular = []
     if n:
@@ -1479,11 +1626,27 @@ def build_siege(members, notes):
         base, extra = divmod(n, count)               # even parties, none left with one or two people, every party capped at 5
         caps = [base + 1] * extra + [base] * (count - extra)
         regular = [[] for _ in range(count)]
+        room = lambda i: caps[i] - len(regular[i])
+        placed = set()
+        # people who asked to be together first, biggest groups first, each into the party with the most room
+        for grp in sorted(buddy_clusters([m["id"] for m in rest], want), key=lambda g: -len(g)):
+            todo = sorted((byid[i] for i in grp), key=lambda m: -m["itemLevel"])
+            while todo:
+                i = max(range(count), key=lambda k: (room(k), -k))
+                if room(i) <= 0:
+                    break
+                take, todo = todo[:room(i)], todo[room(i):]
+                regular[i] += take
+                placed.update(m["id"] for m in take)
+        left = [m for m in rest if m["id"] not in placed]
+        tanks = sorted([m for m in left if m["className"] in TANKS], key=lambda m: -m["itemLevel"])
+        clerics = sorted([m for m in left if m["className"] == "Cleric"], key=lambda m: -m["itemLevel"])
+        others = [m for m in left if m["className"] not in TANKS and m["className"] != "Cleric"]
         for i in range(count):
-            if tanks:
+            if tanks and room(i) > 0 and not any(m["className"] in TANKS for m in regular[i]):
                 regular[i].append(tanks.pop(0))
         for i in range(count):
-            if clerics:
+            if clerics and room(i) > 0 and not any(m["className"] == "Cleric" for m in regular[i]):
                 regular[i].append(clerics.pop(0))
         # everyone left (extra tanks and clerics too): spread classes out, strongest gear first within a class
         by = {}
@@ -1498,7 +1661,7 @@ def build_siege(members, notes):
         gi = 0
         for m in order:
             for _ in range(count):
-                if len(regular[gi % count]) < caps[gi % count]:
+                if room(gi % count) > 0:
                     break
                 gi += 1
             regular[gi % count].append(m)
@@ -1506,26 +1669,43 @@ def build_siege(members, notes):
     out = []
     for i, grp in enumerate(regular[:8]):
         out.append({"force": 1 if i < 4 else 2, "ids": [m["id"] for m in grp]})
-    for k in range(0, len(assassins), 5):
-        out.append({"force": 3, "ids": [m["id"] for m in assassins[k:k + 5]]})
+    for k in range(0, len(a_order), 5):
+        out.append({"force": 3, "ids": [m["id"] for m in a_order[k:k + 5]]})
     for grp in regular[8:]:      # more than eight regular parties: the extras make Force 4
         out.append({"force": 4, "ids": [m["id"] for m in grp]})
-    byid = {m["id"]: m for m in members}
-    for i, g in enumerate(out, 1):
-        cls = [byid[x]["className"] for x in g["ids"]]
-        if g["force"] == 3 and cls and all(c == "Assassin" for c in cls):
+    return out
+
+
+def siege_notes(groups, people, want, notes):
+    """Warnings for officers: parties with no tank or Cleric, and people who asked to be together but aren't."""
+    where = {}
+    for i, g in enumerate(groups, 1):
+        for x in g["ids"]:
+            where[x] = i
+        cls = [people[x]["className"] for x in g["ids"]]
+        if not cls or (g["force"] == 3 and all(c == "Assassin" for c in cls)):
             continue
         if not any(c in TANKS for c in cls):
             notes.append(f"Group {i} has no Gladiator or Templar.")
         if "Cleric" not in cls:
             notes.append(f"Group {i} has no Cleric.")
-    return out
+    done = set()
+    for a, bs in want.items():
+        for b in bs:
+            pair = tuple(sorted((a, b)))
+            if a in where and b in where and where[a] != where[b] and pair not in done:
+                done.add(pair)
+                notes.append(f"{people[a]['name']} asked to be grouped with {people[b]['name']}, but they're in groups {where[a]} and {where[b]}.")
 
 
-def siege_state(user):
-    people = approved_members()
-    signed = {r["discord_id"] for r in db().execute("SELECT discord_id FROM siege_signups")} & set(people)
-    raw = kv_get("plan")
+def siege_state(user, **extra):
+    siege_move_old()
+    key = siege_current()
+    people, prefs, me = approved_members(), siege_prefs(), user["discord_id"]
+    siege_fill_auto(key, people, prefs)
+    signed = siege_signed(key, people)
+    want = {d: [b for b in p["buddies"] if b in people] for d, p in prefs.items() if d in people}
+    raw = (db().execute("SELECT plan FROM siege_plans WHERE siege=?", (key,)).fetchone() or {"plan": None})["plan"]
     notes = []
     if raw:
         groups, seen = [], set()
@@ -1534,20 +1714,45 @@ def siege_state(user):
             seen.update(ids)
             groups.append({"force": g["force"], "ids": ids})
     else:
-        groups = build_siege([people[i] for i in signed], notes)
+        groups = build_siege([people[i] for i in signed], notes, {d: w for d, w in want.items() if d in signed})
+    siege_notes(groups, people, {d: [b for b in w if b in signed] for d, w in want.items() if d in signed}, notes)
     placed = {i for g in groups for i in g["ids"]}
+
+    def card(i):
+        # who they asked for, and whether that person asked for them too
+        m = dict(people[i])
+        m["with"] = [{"name": people[b]["name"], "mutual": i in want.get(b, []), "in": b in signed} for b in want.get(i, [])]
+        return m
     by_il = lambda m: -(m["itemLevel"] or 0)
-    me = user["discord_id"]
-    return {
-        "start": kv_get("start") or "",
+    mine = prefs.get(me, {"auto": False, "buddies": []})
+    start = siege_start(key)
+    past = db().execute("SELECT siege, COUNT(*) AS n FROM siege_entries WHERE status='in' AND siege < ? GROUP BY siege ORDER BY siege DESC LIMIT 8", (key,)).fetchall()
+    skipped = [k for k in siege_days(pacific_now().date(), 21) if siege_skipped(k)]
+    return dict({
+        "key": key,
+        "start": start.strftime("%Y-%m-%dT%H:%M"),
+        "custom": bool(skv("siege_time:" + key)),
+        "next": (lambda k: siege_start(k).strftime("%Y-%m-%dT%H:%M") if k else None)(next((k for k in siege_days(date.fromisoformat(key) + timedelta(days=1), 14) if not siege_skipped(k)), None)),
+        "skipped": skipped,
         "saved": bool(raw),
         "count": len(signed),
         "notes": notes,
-        "me": {"signedUp": me in signed, "hasCharacter": bool(user["char_id"]), "className": user["class_name"]},
-        "groups": [{"force": g["force"], "slots": [people[i] for i in g["ids"]] + [None] * (5 - len(g["ids"]))} for g in groups],
-        "pool": sorted((people[i] for i in signed if i not in placed), key=by_il),
-        "others": sorted((m for i, m in people.items() if i not in signed), key=by_il),
-    }
+        "me": {"signedUp": me in signed, "hasCharacter": bool(user["char_id"]), "className": user["class_name"], "auto": mine["auto"],
+               "buddies": [{"id": b, "name": people[b]["name"], "className": people[b]["className"], "in": b in signed} for b in mine["buddies"] if b in people]},
+        "members": sorted(({"id": i, "name": m["name"], "className": m["className"]} for i, m in people.items() if i != me), key=lambda m: (m["name"] or "").lower()),
+        "groups": [{"force": g["force"], "slots": [card(i) for i in g["ids"]] + [None] * (5 - len(g["ids"]))} for g in groups],
+        "pool": sorted((card(i) for i in signed if i not in placed), key=by_il),
+        "others": sorted((people[i] for i in people if i not in signed), key=by_il),
+        "past": [{"key": r["siege"], "count": r["n"]} for r in past],
+    }, **extra)
+
+
+def same_siege():
+    """Officer changes name the siege they were looking at. None if that's still the current one, otherwise a response."""
+    want = (request.get_json(silent=True) or {}).get("key")
+    if want and want != siege_current():
+        return jsonify(error="That siege just ended and the next one opened. Reload the page."), 409
+    return None
 
 
 @app.route("/api/siege")
@@ -1559,10 +1764,13 @@ def api_siege():
 @app.route("/api/siege/summary")
 @need_member
 def api_siege_summary():
-    """Small card for the Home page."""
-    people = approved_members()
-    signed = {r["discord_id"] for r in db().execute("SELECT discord_id FROM siege_signups")} & set(people)
-    return jsonify(start=kv_get("start") or "", count=len(signed), signedUp=g.user["discord_id"] in signed, hasCharacter=bool(g.user["char_id"]))
+    """Small card for the Home page and the Calendar."""
+    siege_move_old()
+    key = siege_current()
+    people, prefs = approved_members(), siege_prefs()
+    siege_fill_auto(key, people, prefs)
+    signed = siege_signed(key, people)
+    return jsonify(start=siege_start(key).strftime("%Y-%m-%dT%H:%M"), count=len(signed), signedUp=g.user["discord_id"] in signed, hasCharacter=bool(g.user["char_id"]))
 
 
 @app.route("/api/siege/signup", methods=["POST", "DELETE"])
@@ -1571,29 +1779,78 @@ def api_siege_signup():
     u = g.user
     if not u["char_id"]:
         return jsonify(error="Claim your character first."), 400
-    c = db()
-    c.execute("DELETE FROM siege_signups WHERE discord_id=?", (u["discord_id"],))
-    if request.method == "POST":
-        c.execute("INSERT INTO siege_signups(discord_id, created_at) VALUES(?,?)", (u["discord_id"], int(time.time())))
-    c.commit()
+    siege_set(siege_current(), u["discord_id"], "in" if request.method == "POST" else "out")
     return jsonify(siege_state(u))
+
+
+@app.route("/api/siege/prefs", methods=["PUT"])
+@need_member
+def api_siege_prefs():
+    """{"auto": true/false, "buddies": [member ids]}: always sign me up, and who I'd like to be grouped with."""
+    b = request.get_json(silent=True) or {}
+    me, people = g.user["discord_id"], approved_members()
+    auto, buddies = b.get("auto"), b.get("buddies")
+    if not isinstance(auto, bool) or not isinstance(buddies, list):
+        return jsonify(error="Bad request."), 400
+    clean = []
+    for x in buddies:
+        if isinstance(x, str) and x in people and x != me and x not in clean:
+            clean.append(x)
+    if len(clean) > SIEGE_BUDDIES:
+        return jsonify(error=f"You can pick up to {SIEGE_BUDDIES} people. A party is five."), 400
+    c = db()
+    c.execute("DELETE FROM siege_prefs WHERE discord_id=?", (me,))
+    c.execute("INSERT INTO siege_prefs(discord_id, auto, buddies) VALUES(?,?,?)", (me, 1 if auto else 0, json.dumps(clean)))
+    c.commit()
+    return jsonify(siege_state(g.user))
 
 
 @app.route("/api/siege/time", methods=["PUT"])
 @need_admin
 def api_siege_time():
-    v = ((request.get_json(silent=True) or {}).get("start") or "").strip()
-    if v and not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", v):
-        return jsonify(error="Pick a valid date and time."), 400
-    kv_set("start", v or None)
+    """Changes the start time of the current siege only: {"key": day, "time": "HH:MM"}, or "" for 9 PM again."""
+    bad = same_siege()
+    if bad:
+        return bad
+    key, t = siege_current(), ((request.get_json(silent=True) or {}).get("time") or "").strip()
+    if t and not valid_time(t):
+        return jsonify(error="Pick a valid time."), 400
+    if t and datetime.strptime(key + " " + t, "%Y-%m-%d %H:%M") + timedelta(hours=SIEGE_OPEN_HOURS) <= pacific_now():
+        return jsonify(error="That time has already passed."), 400
+    kv_set("siege_time:" + key, t if t and t != SIEGE_TIME else None)
+    g.pop("siege_kv", None)
+    return jsonify(siege_state(g.user))
+
+
+@app.route("/api/siege/skip", methods=["POST"])
+@need_admin
+def api_siege_skip():
+    """{"key": day, "skip": true}: skips the current siege, so the next one opens. {"key": day, "skip": false} brings a skipped one back."""
+    b = request.get_json(silent=True) or {}
+    key, skip = b.get("key"), b.get("skip")
+    if not isinstance(skip, bool) or not isinstance(key, str):
+        return jsonify(error="Bad request."), 400
+    if skip:
+        bad = same_siege()
+        if bad:
+            return bad
+    elif not siege_skipped(key):
+        return jsonify(error="That siege isn't skipped."), 400
+    kv_set("siege_skip:" + key, "1" if skip else None)
+    g.pop("siege_kv", None)
     return jsonify(siege_state(g.user))
 
 
 @app.route("/api/siege/plan", methods=["PUT", "DELETE"])
 @need_admin
 def api_siege_plan():
+    bad = same_siege()
+    if bad:
+        return bad
+    key, c = siege_current(), db()
     if request.method == "DELETE":
-        kv_set("plan", None)
+        c.execute("DELETE FROM siege_plans WHERE siege=?", (key,))
+        c.commit()
         return jsonify(siege_state(g.user))
     raw = (request.get_json(silent=True) or {}).get("groups")
     people = approved_members()
@@ -1612,23 +1869,13 @@ def api_siege_plan():
                 return jsonify(error="Someone is placed twice."), 400
             seen.add(i)
         out.append({"force": force, "ids": ids})
-    c = db()
-    for i in seen:   # an officer placing someone also signs them up
-        c.execute("DELETE FROM siege_signups WHERE discord_id=?", (i,))
-        c.execute("INSERT INTO siege_signups(discord_id, created_at) VALUES(?,?)", (i, int(time.time())))
+    signed = siege_signed(key, people)
+    for i in seen - signed:   # an officer placing someone also signs them up
+        c.execute("DELETE FROM siege_entries WHERE siege=? AND discord_id=?", (key, i))
+        c.execute("INSERT INTO siege_entries(siege, discord_id, status, created_at) VALUES(?,?,?,?)", (key, i, "in", int(time.time())))
+    c.execute("DELETE FROM siege_plans WHERE siege=?", (key,))
+    c.execute("INSERT INTO siege_plans(siege, plan) VALUES(?,?)", (key, json.dumps(out)))
     c.commit()
-    kv_set("plan", json.dumps(out))
-    return jsonify(siege_state(g.user))
-
-
-@app.route("/api/siege/reset", methods=["POST"])
-@need_admin
-def api_siege_reset():
-    c = db()
-    c.execute("DELETE FROM siege_signups")
-    c.commit()
-    kv_set("plan", None)
-    kv_set("start", None)
     return jsonify(siege_state(g.user))
 
 
