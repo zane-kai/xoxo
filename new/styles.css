@@ -1,0 +1,229 @@
+/* XOXO homepage, layer 1: layout and look only. Colours, fonts and the header live in header.css. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-padding-top: var(--head); }
+body {
+  background: var(--bg); color: var(--white);
+  font: 500 15px/1 'Inter', system-ui, sans-serif;   /* body text, close to 100 Thieves' Suisse */
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+/* texture: the swirl sits still behind the page, toned way down; the first screen covers it */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url(assets/texture-swirl.webp) center / cover no-repeat;
+  opacity: .16;
+}
+@media (max-width: 820px) { body::before { opacity: .12; } }   /* phones blow the swirls up bigger, so a touch fainter */
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+
+/* ---------- first screen ---------- */
+/* fills the window under the fixed header; the ticker sits at its bottom edge */
+.hero { min-height: 100vh; min-height: 100svh; padding-top: var(--head); display: flex; flex-direction: column; background: var(--bg); }
+.stage { position: relative; flex: 1; min-height: 360px; }
+.cta {
+  /* left edge lines up with the GAMES / ABOUT XO headings: same 1480px column and side padding */
+  position: absolute; top: 64%;
+  left: max(var(--pad), calc((100% - 1480px) / 2 + var(--pad)));
+  display: inline-flex; align-items: center; gap: 14px;
+  height: 64px; padding: 0 30px 0 22px; border-radius: 14px;
+  background: var(--pill);
+  /* tall condensed caps, the same voice as the section headings and the EXPLORE links */
+  font-family: var(--wide); font-stretch: 62%; font-size: 27px; font-weight: 800; letter-spacing: .015em; text-transform: uppercase; line-height: 1;
+  color: var(--white);
+  transition: background .25s, transform .25s, color .25s;
+}
+/* hover: words and Discord icon fade to red together, like the logo */
+.cta:hover, .cta:focus-visible { background: #343434; transform: translateY(-2px); color: var(--red); outline: none; }
+.cta svg { width: 38px; height: 38px; fill: currentColor; transition: fill .25s; }
+.cta svg .eye { fill: var(--pill); transition: fill .25s; }
+.cta:hover svg .eye, .cta:focus-visible svg .eye { fill: #343434; }
+
+/* ---------- bottom ticker ---------- */
+.ticker { overflow: hidden; padding: 10px 0 18px; white-space: nowrap; }
+/* two identical copies, each wider than any screen; sliding by exactly one copy loops with no seam */
+.track { display: flex; width: max-content; animation: train 200s linear infinite; will-change: transform; }
+.track .x { font-style: normal; color: var(--red); }
+.track span { flex: none; white-space: pre; font-family: var(--wide); font-stretch: 62%; font-size: clamp(26px, 2.9vw, 48px); font-weight: 900; line-height: 1; text-transform: uppercase; letter-spacing: .01em; }
+@keyframes train { to { transform: translateX(-50%); } }
+
+/* ---------- EVENT SCHEDULE (after 100 Thieves' esports schedule, in matte black) ---------- */
+/* full-width band so the texture fades in softly under the first screen instead of starting at a hard line */
+.events-band { background: linear-gradient(var(--bg), rgba(18, 18, 18, 0) clamp(200px, 22vw, 340px)); }
+.events { padding: clamp(90px, 11vw, 150px) var(--pad) 0; max-width: 1480px; margin: 0 auto; }
+.sched { border: 1px solid rgba(255, 255, 255, .12); background: var(--bg); }
+.sched-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 16px 24px; background: #0b0b0b;
+  font-family: var(--wide); font-stretch: 125%; font-size: 12.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+}
+.view-all { display: inline-flex; align-items: center; gap: 8px; transition: color .2s; }
+.view-all svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.view-all:hover { color: var(--red); }
+.view-all:hover svg { transform: translateX(3px); }
+
+/* one row per event: game, what it is, when, button */
+.ev {
+  display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 1.5fr) minmax(180px, 1fr) auto;
+  align-items: center; column-gap: 28px;
+  padding: 20px 24px; border-top: 1px solid rgba(255, 255, 255, .1);
+  transition: background .2s;
+}
+.ev:hover { background: rgba(255, 255, 255, .025); }
+.ev-game { display: flex; align-items: center; gap: 14px; }
+.tag {
+  padding: 11px 18px; border: 1px solid var(--red); background: rgba(227, 20, 30, .14);
+  font-family: var(--wide); font-stretch: 125%; font-size: 12px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
+}
+.ev-info h3 { font-family: var(--wide); font-stretch: 125%; font-size: 13.5px; font-weight: 800; letter-spacing: .02em; line-height: 1.3; text-transform: uppercase; }
+.ev-info p { margin-top: 8px; font-size: 13.5px; font-weight: 400; line-height: 1.45; color: rgba(244, 244, 244, .62); text-transform: uppercase; }
+.ev-when { font-family: var(--wide); font-stretch: 125%; font-size: 13px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+.live { display: inline-flex; align-items: center; gap: 9px; color: var(--red); }
+.live i { width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 0 rgba(227, 20, 30, .6); animation: pulse 1.6s ease-out infinite; }
+.watch {
+  height: 42px; padding: 0 26px; background: var(--red); color: #fff;
+  font-family: var(--wide); font-stretch: 125%; font-size: 12.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  transition: filter .2s;
+}
+.watch:hover { filter: brightness(1.12); }
+a.watch { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+/* loading, nothing scheduled, or the server can't be reached */
+.ev-empty { padding: 26px 24px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 13.5px; color: rgba(244, 244, 244, .62); text-transform: uppercase; letter-spacing: .02em; }
+
+/* ---------- GAMES (slanted card row, Riot style) ---------- */
+.games { --w: min(19vw, 360px); padding-top: clamp(90px, 11vw, 150px); overflow: hidden; }
+.games > .sec-title { width: min(100%, 1480px); margin-inline: auto; padding-inline: var(--pad); }
+.grow { overflow: hidden; padding: 8px 0 24px; touch-action: pan-y; }
+.gtrack { display: flex; width: max-content; will-change: transform; }
+/* while gliding, sizes follow the motion frame by frame; ease them only while hovering */
+.grow:not(.hov) .gcard { transition: none; }
+
+/* each card is a parallelogram; they overlap so the slanted gaps line up */
+.gcard {
+  --d: 0;   /* distance from the focused card, set by the script */
+  position: relative; flex: none; width: var(--w); aspect-ratio: 10 / 17;
+  clip-path: polygon(20% 0, 100% 0, 80% 100%, 0 100%);
+  background: #1a1a1a;
+  transform: scale(calc(1 - min(var(--d), 3) * .04));
+  filter: brightness(calc(1 - min(var(--d), 3) * .1));
+  transition: transform .8s cubic-bezier(.45, 0, .25, 1), filter .8s;
+}
+.gcard + .gcard { margin-left: calc(var(--w) * -.14); }
+.gcard .art {
+  position: absolute; inset: 0;
+  background-repeat: no-repeat; background-size: auto 160%; background-position: 32% var(--y);
+  transition: transform .6s cubic-bezier(.2, .8, .2, 1);
+}
+.gcard.on .art { transform: scale(1.05); }
+.gcard::before {   /* darker at top and bottom so the words read on any painting */
+  content: ''; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .7) 0%, rgba(0, 0, 0, 0) 32%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, .85) 100%);
+}
+/* name sits in the top middle of the slant (the top edge runs from 20% to 100%) */
+.gcard h3 {
+  position: absolute; z-index: 2; top: 7%; left: 22%; right: 5%;
+  text-align: center; font-family: var(--wide); font-stretch: 125%; font-weight: 900; text-transform: uppercase;
+  font-size: calc(var(--w) * .08); line-height: 1; letter-spacing: .01em; text-shadow: 0 2px 14px rgba(0, 0, 0, .6);
+}
+.gcard h3::after { content: ''; display: block; width: 36px; height: 3px; margin: 14px auto 0; border-radius: 3px; background: var(--red); transform: scaleX(0); transition: transform .35s; }
+.gcard.on h3::after { transform: scaleX(1); }
+/* small line at the bottom middle of the slant (the bottom edge runs from 0% to 80%) */
+.gcard p {
+  position: absolute; z-index: 2; bottom: 6%; left: 5%; right: 22%;
+  text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(244, 244, 244, .75);
+}
+
+/* ---------- ABOUT XO ---------- */
+.about { padding: clamp(90px, 11vw, 150px) var(--pad) clamp(60px, 6vw, 90px); max-width: 1480px; margin: 0 auto; }
+.sec-title {
+  font-family: var(--wide); font-stretch: 62%; font-size: clamp(64px, 8vw, 132px); font-weight: 900; letter-spacing: .005em; line-height: .88;   /* tall and condensed, Druk style */
+  text-transform: uppercase; margin-bottom: clamp(18px, 1.8vw, 28px);
+}
+/* editorial layout: square pictures almost touching, big wide titles, short text, underlined link */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.card { display: flex; flex-direction: column; align-items: flex-start; }
+
+/* picture area: flat square placeholder until the real images arrive */
+.card .pic {
+  position: relative; width: 100%; aspect-ratio: 1 / 1; overflow: hidden;
+  background: radial-gradient(110% 80% at 50% 0%, #222 0%, #1a1a1a 55%, #181818 100%);
+}
+.card .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card .ph { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--wide); font-stretch: 125%; font-size: 11px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .16); }
+
+.card h3 {
+  margin-top: 26px;
+  font-family: var(--wide); font-stretch: 125%; font-size: clamp(20px, 1.9vw, 32px); font-weight: 900; letter-spacing: .01em; text-transform: uppercase; line-height: 1.02;
+}
+.card p { margin-top: 14px; max-width: 52ch; padding-right: 12px; font-size: 14px; font-weight: 400; line-height: 1.6; color: rgba(244, 244, 244, .72); }
+
+/* tall condensed link with a thick underline; the line turns red on hover */
+.more {
+  margin-top: 22px; padding-bottom: 3px; border-bottom: 2px solid var(--white);
+  font-family: var(--wide); font-stretch: 62%; font-size: 22px; font-weight: 800; letter-spacing: .01em; text-transform: uppercase; line-height: 1;
+  transition: border-color .2s, color .2s;
+}
+.more:hover { border-color: var(--red); }
+
+/* ---------- footer (layout after 100 Thieves, in matte black) ---------- */
+.foot { border-top: 1px solid rgba(255, 255, 255, .1); padding: clamp(60px, 6vw, 88px) var(--pad) 28px; }
+.foot-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)) minmax(260px, 1.7fr);
+  column-gap: clamp(24px, 3vw, 48px); row-gap: 44px;
+  max-width: 1250px; margin: 0 auto;
+}
+.fcol { display: flex; flex-direction: column; align-items: flex-start; gap: 11px; }
+.fcol h4 {
+  margin-bottom: 6px; max-width: 24ch;
+  font-family: var(--wide); font-stretch: 125%; font-size: 13px; font-weight: 900; letter-spacing: .02em; line-height: 1.1; text-transform: uppercase;
+}
+.fcol a { font-size: 14.5px; font-weight: 400; color: rgba(244, 244, 244, .78); transition: color .2s; }
+.fcol a:hover { color: #fff; }
+
+/* email box with an arrow at the right */
+.email { display: flex; align-items: center; width: 100%; max-width: 360px; margin-top: 8px; border: 1px solid rgba(255, 255, 255, .35); transition: border-color .2s; }
+.email:focus-within { border-color: var(--white); }
+.email input { flex: 1; min-width: 0; height: 52px; padding: 0 16px; border: 0; outline: none; background: transparent; color: var(--white); font: 400 14.5px 'Inter', sans-serif; }
+.email input::placeholder { color: rgba(244, 244, 244, .5); }
+.email button { width: 52px; height: 52px; display: grid; place-items: center; }
+.email svg { width: 20px; height: 20px; fill: none; stroke: var(--white); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.email button:hover svg { transform: translateX(3px); }
+
+@media (max-width: 1100px) {   /* tablets: four link columns, sign-up on its own row */
+  .foot-grid { grid-template-columns: repeat(4, 1fr); }
+  .signup { grid-column: 1 / -1; }
+}
+
+/* bottom line: copyright, legal */
+.foot-base {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  max-width: 1400px; margin: clamp(70px, 8vw, 110px) auto 0;
+  font-size: 12px; font-weight: 400; color: rgba(244, 244, 244, .45);
+}
+.foot-base a { transition: color .2s; }
+.foot-base a:hover { color: var(--white); }
+
+/* ---------- phone ---------- */
+@media (max-width: 820px) {
+  .cards { grid-template-columns: 1fr; gap: 52px; }
+  /* tighter gaps between sections on a small screen (about a third less) */
+  .events, .games, .about { padding-top: 60px; }
+  .about { padding-bottom: 50px; }
+  /* schedule: each event stacks; the time and button share the last line */
+  .sched-head { padding: 14px 16px; font-size: 11px; }
+  .ev { grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; row-gap: 14px; padding: 18px 16px; }
+  .ev-game, .ev-info { grid-column: 1 / -1; }
+  .tag { padding: 9px 14px; font-size: 11px; }
+  .ev-when { font-size: 12px; white-space: normal; line-height: 1.35; }   /* a long date wraps instead of pushing the button out */
+  .watch { height: 38px; padding: 0 20px; font-size: 11.5px; }
+  /* footer: two link columns, sign-up full width, bottom line stacked */
+  .foot-grid { grid-template-columns: 1fr 1fr; }
+  .signup { grid-column: 1 / -1; }
+  .email { max-width: none; }
+  .foot-base { flex-direction: column; align-items: flex-start; gap: 8px; }
+  /* games: bigger cards; the row still cycles on its own, and a swipe moves it by one */
+  .games { --w: 58vw; }
+  .cta { left: 50%; top: 58%; transform: translateX(-50%); height: 58px; font-size: 24px; white-space: nowrap; }
+  .cta:hover { transform: translateX(-50%) translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) { .track { animation-duration: 400s; } .live i { animation: none; } }

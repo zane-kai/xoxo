@@ -1,0 +1,229 @@
+/* XO site header: logo, nav with the GAMES menu, language and friends icons, SIGN IN.
+   Shared by every page (the homepage and the Aion 2 hub) so they always match. */
+:root {
+  --bg: #121212;        /* matte black */
+  --white: #f4f4f4;
+  --red: #e3141e;
+  --pill: #2b2b2b;
+  --pad: clamp(18px, 3vw, 44px);
+  --head: 112px;        /* height of the fixed header */
+  --wide: 'Archivo', 'Arial Black', sans-serif;   /* free stand-in for Druk: font-stretch 125% = wide, 62% = condensed */
+}
+
+/* resets that only touch the header; zero specificity, so every rule below wins over them */
+:where(.top) *, :where(.menu-dim) { box-sizing: border-box; margin: 0; padding: 0; }
+:where(.top) a { color: inherit; text-decoration: none; }
+:where(.top) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.top { color: var(--white); font: 500 15px/1 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+/* ---------- header ---------- */
+/* fixed: stays at the top the whole time you scroll */
+.top {
+  position: fixed; z-index: 50; top: 0; left: 0; right: 0; height: var(--head);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: 0 var(--pad);
+  background: rgba(18, 18, 18, .86);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);   /* translucent, no line underneath */
+}
+
+/* nav: white text, soft glow and a red line on hover */
+.nav { display: flex; gap: 10px; justify-self: start; }
+.nav-link {
+  position: relative; padding: 10px 16px 12px; border-radius: 999px;
+  font-family: var(--wide); font-stretch: 125%; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  transition: background .25s, text-shadow .25s;
+}
+.nav-link::after {
+  content: ''; position: absolute; left: 16px; right: 16px; bottom: -6px; height: 3px;
+  border-radius: 3px; background: var(--red);
+  transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
+}
+.nav-link:hover, .nav-link:focus-visible {
+  background: rgba(255, 255, 255, .07);
+  text-shadow: 0 0 10px rgba(255, 255, 255, .55), 0 0 22px rgba(255, 255, 255, .25);
+  outline: none;
+}
+.nav-link:hover::after, .nav-link:focus-visible::after { transform: scaleX(1); }
+/* the menu that's open: its word goes red, keeps the line, and the little arrow flips up */
+.nav-link[aria-expanded="true"] { color: var(--red); }
+.nav-link[aria-expanded="true"]::after { transform: scaleX(1); }
+.caret { width: 14px; height: 14px; margin-left: 6px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s ease; }
+.nav-link[aria-expanded="true"] .caret { transform: rotate(180deg); }
+
+/* while a menu is open the header goes solid, so it and the menu read as one piece */
+.top { transition: background .22s ease; }
+.top.menu-open { background: rgba(14, 14, 14, .97); }
+
+/* the page behind darkens while a menu is open */
+.menu-dim {
+  position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .6);
+  opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s linear .25s;
+}
+.menu-dim.on { opacity: 1; visibility: visible; transition: opacity .25s ease, visibility 0s; }
+
+/* ---------- drop-down menu (GAMES) ---------- */
+/* hangs under the header, full width; slides and fades in */
+.mega {
+  position: absolute; top: 100%; left: 0; right: 0;
+  background: rgba(14, 14, 14, .97); border-bottom: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, .5);
+  opacity: 0; visibility: hidden; transform: translateY(-8px);
+  transition: opacity .22s ease, transform .22s ease, visibility 0s linear .22s;
+}
+.mega.open { opacity: 1; visibility: visible; transform: none; transition: opacity .22s ease, transform .22s ease, visibility 0s; }
+/* columns start in line with the GAMES word above */
+.mega-inner { display: flex; align-items: flex-start; gap: clamp(48px, 6vw, 96px); padding: 34px var(--pad) 44px calc(var(--pad) + 16px); }
+.mega-col { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; min-width: 170px; }
+/* each line slides in a moment after the one above it (--i is set by the script) */
+.mega-col > * {
+  --dl: calc(var(--i, 0) * 35ms + 60ms);
+  opacity: 0; transform: translateY(6px);
+  transition: opacity .3s ease var(--dl), transform .3s ease var(--dl), color .2s, border-color .2s;
+}
+.mega.open .mega-col > * { opacity: 1; transform: none; }
+.mega-col h4 {
+  margin-bottom: 14px;
+  font-family: var(--wide); font-stretch: 125%; font-size: 13.5px; font-weight: 900; letter-spacing: .03em; text-transform: uppercase;
+}
+.mega-col a {
+  position: relative; display: inline-flex; align-items: center;
+  font-size: 13.5px; font-weight: 500; letter-spacing: .02em; text-transform: uppercase;
+  color: rgba(244, 244, 244, .7);
+}
+.mega-col a::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -5px; height: 2px; background: var(--red);
+  transform: scaleX(0); transform-origin: left; transition: transform .2s ease;
+}
+.mega-col a:hover, .mega-col a:focus-visible { color: #fff; outline: none; }
+.mega-col a:hover::after, .mega-col a:focus-visible::after { transform: scaleX(1); }
+/* the game whose art is showing stays lit */
+.mega-col a.cur { color: #fff; }
+/* release window, small and grey */
+.mega-col small { margin-left: 10px; font-size: 11px; letter-spacing: .08em; color: rgba(244, 244, 244, .4); }
+/* live right now: a pulsing red dot. header.js adds .live to the game's link while one of its events is on */
+.mega-col a:not(.live) .dot, .mega-col a:not(.live) .vh { display: none; }
+.mega-col .dot {
+  width: 7px; height: 7px; margin-left: 10px; border-radius: 50%; background: var(--red);
+  box-shadow: 0 0 0 0 rgba(227, 20, 30, .6); animation: pulse 1.6s ease-out infinite;
+}
+/* VIEW ALL GAMES: tall condensed with a thick underline, like EXPLORE CULTURE */
+.mega-col a.all {
+  gap: 8px; margin-top: 10px; padding-bottom: 3px; border-bottom: 2px solid var(--white); color: var(--white);
+  font-family: var(--wide); font-stretch: 62%; font-size: 21px; font-weight: 800; letter-spacing: .01em; line-height: 1;
+}
+.mega-col a.all::after { display: none; }
+.mega-col a.all svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.mega-col a.all:hover { border-color: var(--red); }
+.mega-col a.all:hover svg { transform: translateX(3px); }
+/* words only screen readers hear */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* preview on the right: the original brush-stroke art from the first site, shown whole;
+   it crossfades as you move down the list, and clicking it goes to that game */
+.mega-preview { --pw: clamp(340px, 28vw, 500px); position: relative; display: block; margin-left: auto; flex: none; width: var(--pw); height: calc(var(--pw) / 2.1 + 62px); }
+.mp { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; opacity: 0; transition: opacity .35s ease; }
+.mp.on { opacity: 1; }
+.mp i {
+  display: block; width: 100%; aspect-ratio: 2.1 / 1; margin-bottom: 10px;
+  background: center / contain no-repeat;
+  transform: scale(1.03); transition: transform .6s cubic-bezier(.2, .8, .2, 1);
+}
+.mp.on i { transform: none; }
+.mega-preview:hover .mp.on i { transform: scale(1.02); }
+.mp b { font-family: var(--wide); font-stretch: 125%; font-size: clamp(18px, 1.5vw, 24px); font-weight: 900; text-transform: uppercase; line-height: 1; }
+.mp span { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(244, 244, 244, .6); }
+
+/* logo: white X and O, heart always red; whole thing goes red on hover */
+/* two stacked layers cut from the logo: the X and O are a mask filled with the current colour,
+   the heart is its own red picture on top, so it never changes */
+.logo { position: relative; display: block; width: clamp(62px, 5.2vw, 84px); aspect-ratio: 636 / 669; color: var(--white); transition: color .25s; }
+.logo .ink, .logo .heart { position: absolute; inset: 0; width: 100%; height: 100%; }
+.logo .ink { background: currentColor; -webkit-mask: url(assets/xo-ink.png) center / contain no-repeat; mask: url(assets/xo-ink.png) center / contain no-repeat; transition: background-color .25s; }
+.logo:hover, .logo:focus-visible { color: var(--red); outline: none; }
+
+/* right side */
+.actions { display: flex; align-items: center; gap: 10px; justify-self: end; }
+.icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; transition: background .2s; }
+.icon:hover { background: rgba(255, 255, 255, .08); }
+.icon svg { width: 24px; height: 24px; fill: none; stroke: var(--white); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.signin {
+  margin-left: 6px; height: 38px; padding: 0 22px; border-radius: 999px;
+  background: var(--red); color: #fff;
+  font-family: var(--wide); font-stretch: 125%; font-size: 12.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  transition: filter .2s;
+}
+.signin:hover { filter: brightness(1.12); }
+/* hidden until the page knows whether you're signed in (header.js adds .ready), so it never flashes "Sign in" */
+.signin:not(.ready) { visibility: hidden; }
+.signin.ready { animation: signinIn .2s ease-out; }
+@keyframes signinIn { from { opacity: 0; } }
+/* why a sign-in didn't work, under the button for a few seconds */
+.signin-note {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 60; width: max-content; max-width: min(300px, calc(100vw - 24px));
+  padding: 12px 14px; background: rgba(14, 14, 14, .98); border: 1px solid var(--red); border-left-width: 3px;
+  font: 500 13px/1.4 'Inter', system-ui, sans-serif; color: var(--white); transition: opacity .5s;
+}
+.signin-note.gone { opacity: 0; }
+/* signed in: Discord picture and name in a dark pill (red ring on the picture keeps the brand colour) */
+.signin.in { display: inline-flex; align-items: center; gap: 9px; padding: 0 16px 0 5px; background: #262626; }
+.signin.in:hover { filter: none; background: #303030; }
+.me-pic {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--red);
+  display: grid; place-items: center; background: var(--red); color: #fff; font-size: 12px;
+}
+.me-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* account menu: opens under the signed-in button */
+.actions { position: relative; }
+.me-menu {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 60; min-width: 200px;
+  background: rgba(14, 14, 14, .98); border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 20px 50px rgba(0, 0, 0, .55);
+  opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .18s, transform .18s, visibility .18s;
+}
+.me-menu.open { opacity: 1; visibility: visible; transform: none; }
+.me-menu p { padding: 14px 16px 12px; border-bottom: 1px solid rgba(255, 255, 255, .08); font-size: 12.5px; font-weight: 500; color: rgba(244, 244, 244, .6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-menu a, .me-menu button {
+  display: block; width: 100%; text-align: left; padding: 14px 16px;
+  font-family: var(--wide); font-stretch: 125%; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  transition: background .15s, color .15s;
+}
+.me-menu a:hover, .me-menu button:hover { background: rgba(255, 255, 255, .06); }
+.me-menu button { color: var(--red); }
+.me-menu .me-prof + button { border-top: 1px solid rgba(255, 255, 255, .08); }
+.me-menu button:disabled { opacity: .5; cursor: default; }
+/* ring around the picture shows role and title, in the same colours as the hub's character cards (red for everyone else) */
+.signin.in { position: relative; }
+.signin.rank-leader .me-pic { box-shadow: 0 0 0 2px #7f8cff, 0 0 10px 1px rgba(98, 113, 255, .8); }
+.signin.rank-officer .me-pic { box-shadow: 0 0 0 2px #44cb20, 0 0 9px rgba(136, 238, 60, .6); }
+.signin.rank-top10 .me-pic { box-shadow: 0 0 0 2px #c9a227, 0 0 9px rgba(201, 162, 39, .55); }
+/* officers: how many members are waiting for approval */
+.me-badge {
+  position: absolute; top: -4px; left: 22px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  display: grid; place-items: center; background: var(--red); color: #fff; box-shadow: 0 0 0 2px var(--bg);
+  font: 800 10px/1 'Inter', system-ui, sans-serif; letter-spacing: 0;
+}
+.me-menu .me-wait { color: #fff; background: rgba(227, 20, 30, .14); border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.me-menu .me-wait::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 9px; border-radius: 50%; background: var(--red); vertical-align: 1px; }
+.me-menu .me-wait:hover { background: rgba(227, 20, 30, .24); }
+
+@keyframes pulse { to { box-shadow: 0 0 0 9px rgba(227, 20, 30, 0); } }
+
+@media (max-width: 820px) {
+  :root { --head: 128px; }
+  .top { grid-template-columns: auto 1fr; row-gap: 12px; align-content: center; }
+  .logo { grid-row: 1; grid-column: 1; width: 54px; }
+  .actions { grid-row: 1; grid-column: 2; gap: 2px; justify-self: end; }
+  .nav { grid-row: 2; grid-column: 1 / -1; justify-self: stretch; justify-content: space-between; gap: 4px; }
+  .nav-link { padding: 9px 8px 11px; font-size: 11px; letter-spacing: .02em; }
+  .nav-link::after { left: 10px; right: 10px; }
+  .mega-inner { gap: 28px; padding: 26px var(--pad) 32px calc(var(--pad) + 8px); }
+  .mega-col { min-width: 0; flex: 1; gap: 16px; }
+  .mega-col h4 { font-size: 12px; margin-bottom: 8px; }
+  .mega-col a { font-size: 13px; flex-wrap: wrap; }
+  .mega-col small { flex-basis: 100%; margin: 5px 0 0; }   /* release window goes under the name */
+  .mega-col a.all { font-size: 19px; white-space: nowrap; flex-wrap: nowrap; }
+  .mega-preview { display: none; }   /* no hovering on phones, so no preview */
+  .signin { padding: 0 16px; font-size: 11px; }
+  .signin.in { padding: 0 5px; }
+  .signin.in .me-name { display: none; }   /* phones: just the picture */
+}
+@media (prefers-reduced-motion: reduce) { .mega-col .dot, .signin.ready { animation: none; } .mega, .mega-col > * { transform: none; } }

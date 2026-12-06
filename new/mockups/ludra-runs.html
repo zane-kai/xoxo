@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Ludra runs | XOXO</title>
+<meta name="theme-color" content="#121212">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/new/header.css?v=9">
+<style>
+/* MOCKUP ONLY: Ludra as scheduled runs people join. Made-up sample data, nothing is saved. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--white);font:400 15px/1.5 'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(/new/assets/texture-swirl.webp) center/cover no-repeat;opacity:.12}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+:root{--line:rgba(255,255,255,.1);--muted:rgba(244,244,244,.58);--tile:rgba(20,20,20,.92);--acc:#b36bff;--ok:#5fd17a;--warn:#e8b84a}
+.lbl{font-family:var(--wide);font-stretch:125%;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cond{font-family:var(--wide);font-stretch:62%;font-weight:900;text-transform:uppercase;line-height:.9}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:42px;padding:0 20px;border:1px solid rgba(255,255,255,.22);white-space:nowrap;
+  font-family:var(--wide);font-stretch:125%;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;transition:border-color .2s,filter .2s,background .2s}
+.btn:hover{border-color:#fff}
+.btn.fill{background:var(--red);border-color:var(--red);color:#fff}
+.btn.fill:hover{filter:brightness(1.12)}
+.btn.sm{height:34px;padding:0 14px;font-size:10px}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:#fff;border-color:transparent}
+.btn.danger{color:#ff7a7a;border-color:rgba(255,90,90,.35)}
+.btn.danger:hover{border-color:#ff7a7a}
+.btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border:1px solid var(--line);font-family:var(--wide);font-stretch:125%;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:rgba(244,244,244,.8);white-space:nowrap}
+.chip.hard{background:var(--red);border-color:var(--red);color:#fff}
+.chip.in{border-color:rgba(95,209,122,.6);color:var(--ok)}
+.chip.wait{border-color:rgba(232,184,74,.6);color:var(--warn)}
+
+/* mockup switch */
+.mockbar{position:fixed;left:14px;bottom:14px;z-index:70;display:flex;align-items:center;gap:4px;padding:5px;background:#000;border:1px dashed rgba(255,255,255,.35)}
+.mockbar span{padding:0 10px;font:700 10.5px/1 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.6);white-space:nowrap}
+.mockbar button{height:30px;padding:0 12px;font:700 10.5px/1 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.mockbar button.on{background:#fff;color:#000}
+body.drawer-open .mockbar{display:none}
+
+/* legion bar (same as the hub) */
+.lbar{position:sticky;top:var(--head);z-index:40;margin-top:var(--head);background:rgba(14,14,14,.95);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.lbar-in{max-width:1320px;margin:0 auto;padding:0 var(--pad);display:flex;align-items:center;gap:26px;height:56px}
+.lmark{display:flex;flex-direction:column;flex:none;line-height:1;padding-left:12px;border-left:3px solid var(--red)}
+.lmark b{font-family:var(--wide);font-stretch:62%;font-size:22px;font-weight:900;text-transform:uppercase}
+.lmark span{margin-top:5px;font-family:var(--wide);font-size:8.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8d8d8d;white-space:nowrap}
+.ltabs{display:flex;align-items:stretch;gap:2px;height:100%;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.ltabs::-webkit-scrollbar{display:none}
+.ltab{position:relative;display:flex;align-items:center;gap:7px;padding:0 11px;white-space:nowrap;font-family:var(--wide);font-stretch:125%;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:rgba(244,244,244,.58);transition:color .2s}
+.ltab:hover,.ltab.on{color:#fff}
+.ltab.on::after{content:"";position:absolute;left:11px;right:11px;bottom:0;height:2px;background:var(--red)}
+.ltab .n{min-width:17px;height:17px;padding:0 5px;border-radius:9px;display:grid;place-items:center;background:var(--red);color:#fff;font:800 9.5px/1 'Inter',sans-serif}
+.lsep{width:1px;margin:16px 4px;background:var(--line);flex:none}
+.officer-only{display:none}
+body.officer .officer-only{display:flex}
+
+/* ---------- page ---------- */
+.wrap{max-width:1320px;margin:0 auto;padding:28px var(--pad) 120px}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.phead h1{font-size:clamp(52px,6vw,84px)}
+.phead p{margin-top:10px;max-width:640px;color:var(--muted);font-size:14px}
+.reqs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:34px 0 14px}
+.sec h2{display:flex;align-items:center;gap:10px;font-family:var(--wide);font-stretch:125%;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.sec h2::before{content:"";width:8px;height:8px;background:var(--red)}
+.sec small{color:var(--muted);font-size:12.5px}
+
+/* one run */
+.runs{display:flex;flex-direction:column;gap:14px}
+.run{position:relative;border:1px solid var(--line);background:var(--tile);animation:up .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * 60ms)}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.run.mine-in{border-color:rgba(95,209,122,.35)}
+.run.hard::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:var(--red)}
+.rhead{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(250px,auto) auto;gap:26px;align-items:center;padding:22px 24px}
+.date{display:flex;flex-direction:column;align-items:center;justify-content:center;height:96px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.date span{font-family:var(--wide);font-stretch:125%;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.date b{font-family:var(--wide);font-stretch:62%;font-size:44px;font-weight:900;line-height:.95}
+.info h3{font-family:var(--wide);font-stretch:62%;font-size:30px;font-weight:900;line-height:1;text-transform:uppercase}
+.info .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px}
+.info .t{font-size:13.5px;color:rgba(244,244,244,.85)}
+.info .t small{color:var(--muted);font-size:12.5px}
+.info .note{margin-top:8px;font-size:13.5px;color:var(--muted)}
+.info .cdn{color:#fff;font-weight:600}
+.roles{display:flex;flex-direction:column;gap:9px}
+.role{display:grid;grid-template-columns:74px auto 1fr;align-items:center;gap:10px;font-size:12.5px}
+.role .lbl{font-size:9.5px;white-space:nowrap}
+.pips{display:flex;gap:4px}
+.pips i{width:14px;height:14px;border:1px solid rgba(255,255,255,.25)}
+.pips i.on{background:#fff;border-color:#fff}
+.pips i.me{background:var(--ok);border-color:var(--ok)}
+.role .c{color:var(--muted);font-variant-numeric:tabular-nums}
+.role.full .c{color:#fff}
+.waitn{font-size:12px;color:var(--warn)}
+.act{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.act .row{display:flex;gap:8px}
+
+/* gear warning before joining */
+.warnbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 24px 20px;padding:13px 16px;border:1px solid rgba(232,184,74,.5);background:rgba(232,184,74,.07);font-size:13.5px}
+.warnbox b{color:var(--warn)}
+.warnbox .row{display:flex;gap:8px;margin-left:auto}
+
+/* who's in */
+.rbody{border-top:1px solid var(--line);padding:22px 24px 24px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.team h4{display:flex;justify-content:space-between;margin-bottom:10px}
+.team h4 small{font:500 12px/1 'Inter',sans-serif;color:var(--muted);text-transform:none;letter-spacing:0}
+.slot{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:7px 10px;margin-bottom:6px;border:1px solid var(--line);background:rgba(255,255,255,.02);text-align:left;font-size:13.5px}
+.slot i{width:28px;height:28px;flex:none;display:grid;place-items:center;font:800 9px/1 var(--wide);font-stretch:125%;font-style:normal;background:#232323;border:1px solid var(--line);color:var(--c)}
+.slot .r{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}
+.slot .rt{font-family:var(--wide);font-stretch:125%;font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.slot.me{border-color:rgba(95,209,122,.55);font-weight:700}
+.slot.low .gs{color:var(--warn)}
+.slot.open{border-style:dashed;color:var(--muted)}
+.slot.open i{color:var(--muted)}
+/* their in-game character picture, framed in their class colour. No picture: the first letter of their name */
+.pfp{position:relative;width:36px;height:36px;flex:none;display:grid;place-items:center;overflow:hidden;background:#232323;border:2px solid var(--c);
+  font-family:var(--wide);font-stretch:62%;font-size:19px;font-weight:900;color:var(--c)}
+.pfp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.who{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.who small{font-size:11.5px;font-weight:500;color:var(--c)}
+.slot.open i{width:36px;height:36px}
+button.slot{cursor:pointer;transition:border-color .15s,background .15s}
+button.slot:hover{border-color:rgba(255,255,255,.4)}
+.slot.sel{border-color:var(--acc);background:rgba(179,107,255,.1)}
+.waitl{margin-top:16px}
+.waitl .lbl{display:block;margin-bottom:8px}
+.waitl .slot{max-width:420px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.tools .hint{font-size:12.5px;color:var(--muted);margin-right:auto}
+
+/* past runs */
+.past{border:1px solid var(--line);background:var(--tile)}
+.prow{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:18px;align-items:center;padding:15px 20px;border-top:1px solid var(--line);font-size:13.5px}
+.prow:first-child{border-top:0}
+.prow .d{font-family:var(--wide);font-stretch:125%;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.prow .w small{display:block;color:var(--muted);font-size:12px}
+.res{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip.clr{border-color:rgba(95,209,122,.6);color:var(--ok)}
+.chip.no{color:var(--muted)}
+
+.empty{padding:28px 24px;border:1px dashed var(--line);color:var(--muted);font-size:14px;text-align:center}
+
+/* new run drawer */
+.scrim{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:81;width:min(460px,100%);display:flex;flex-direction:column;background:#141414;border-left:1px solid var(--line);transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+body.drawer-open .scrim{opacity:1;pointer-events:auto}
+body.drawer-open .drawer{transform:none}
+.dhead{display:flex;align-items:center;justify-content:space-between;padding:22px 24px;border-bottom:1px solid var(--line)}
+.dhead h2{font-size:34px}
+.dbody{flex:1;overflow:auto;padding:22px 24px;display:flex;flex-direction:column;gap:18px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field input,.field textarea{width:100%;height:44px;padding:0 12px;background:#0d0d0d;border:1px solid rgba(255,255,255,.18);color-scheme:dark;font-size:14px}
+.field textarea{height:84px;padding:10px 12px;resize:vertical}
+.field input:focus,.field textarea:focus{outline:none;border-color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* team layout picker */
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{height:30px;padding:0 11px;border:1px solid rgba(255,255,255,.18);font-size:12px;color:var(--muted)}
+.presets button:hover{color:#fff;border-color:#fff}
+.presets button.on{background:#fff;border-color:#fff;color:#000;font-weight:600}
+.lay{border:1px solid rgba(255,255,255,.18)}
+.lrow{display:flex;align-items:center;gap:12px;padding:9px 12px;border-top:1px solid var(--line)}
+.lrow:first-child{border-top:0}
+.lrow .nm{flex:1;font-size:14px}
+.lrow .nm small{display:block;color:var(--muted);font-size:12px}
+.step{display:flex;align-items:center;border:1px solid rgba(255,255,255,.18)}
+.step button{width:34px;height:32px;font-size:18px;line-height:1;color:#fff}
+.step button:disabled{color:rgba(255,255,255,.2);cursor:default}
+.step b{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
+.laysum{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted)}
+.laysum.bad{color:#ff7a7a}
+.laysum.good{color:var(--ok)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(255,255,255,.18)}
+.seg button{height:44px;font-family:var(--wide);font-stretch:125%;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.seg button.on{background:#fff;color:#000}
+.seg button small{display:block;font:500 10.5px/1.2 'Inter',sans-serif;letter-spacing:0;text-transform:none;opacity:.7}
+.check{display:flex;align-items:flex-start;gap:12px;font-size:14px;cursor:pointer}
+.check input{width:18px;height:18px;margin-top:2px;accent-color:var(--red)}
+.check small{display:block;color:var(--muted);font-size:12.5px}
+.shows{padding:14px 16px;border:1px solid var(--line);background:rgba(255,255,255,.02);font-size:13px;color:var(--muted)}
+.shows b{color:#fff;font-weight:600}
+.shows ul{margin:8px 0 0 18px}
+.dfoot{display:flex;gap:10px;padding:18px 24px;border-top:1px solid var(--line)}
+.dfoot .btn{flex:1}
+.ferr{color:#ff7a7a;font-size:13px;min-height:1em}
+
+.toast{position:fixed;left:50%;bottom:24px;z-index:90;transform:translate(-50%,20px);opacity:0;padding:13px 20px;background:#fff;color:#000;font-size:14px;font-weight:600;transition:opacity .2s,transform .2s;pointer-events:none;max-width:calc(100% - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- smaller screens ---------- */
+@media (max-width:1100px){
+  .rhead{grid-template-columns:84px minmax(0,1fr) auto;gap:20px}
+  .date{height:84px}
+  .roles{grid-column:2 / -1;grid-row:2}
+  .act{grid-column:3;grid-row:1}
+}
+@media (max-width:760px){
+  .lbar-in{gap:14px;height:52px}
+  .lmark{display:none}
+  .ltabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .lsep{display:none}
+  .phead .btn{width:100%}
+  .rhead{grid-template-columns:64px minmax(0,1fr);gap:14px 16px;padding:18px}
+  .date{height:72px;align-self:start}
+  .info .meta .chip{white-space:normal;height:auto;min-height:22px;padding:4px 8px;line-height:1.35}
+  .sec{flex-wrap:wrap;gap:6px}
+  .sec small{width:100%}
+  .date b{font-size:34px}
+  .info h3{font-size:24px}
+  .roles{grid-column:1 / -1;grid-row:auto}
+  .act{grid-column:1 / -1;grid-row:auto;align-items:stretch}
+  .act .row{display:grid;grid-template-columns:1fr 1fr}
+  .act .row .btn:only-child{grid-column:1 / -1}
+  .act .chip{align-self:flex-start}
+  .warnbox{margin:0 18px 18px}
+  .warnbox .row{margin-left:0;width:100%}
+  .warnbox .row .btn{flex:1}
+  .rbody{padding:18px}
+  .teams{grid-template-columns:1fr}
+  .tools .hint{width:100%}
+  .prow{grid-template-columns:1fr;gap:8px;padding:14px 16px}
+  .res{justify-content:flex-start}
+  .mockbar span{display:none}
+}
+@media (prefers-reduced-motion:reduce){.run{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <nav class="nav" aria-label="Main">
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-games">Games<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <a href="/new/" class="nav-link">Who we are</a>
+    <a href="/new/" class="nav-link">Content</a>
+  </nav>
+  <a href="/new/" class="logo" aria-label="XOXO, home"><span class="ink" aria-hidden="true"></span><img class="heart" src="/new/assets/xo-heart.png" alt="" aria-hidden="true"></a>
+  <div class="actions">
+    <button class="icon" type="button" aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"/></svg></button>
+    <button class="icon" type="button" aria-label="Friends online"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/><circle cx="16.5" cy="7.5" r="3"/><path d="M15.5 13.2c3.4-.4 5.6 1.8 6 5.3"/></svg></button>
+    <button class="signin" type="button">Sign in</button>
+  </div>
+  <div class="mega" id="menu-games">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>Our games</h4>
+        <a href="/aion2" data-game="0">Aion 2<i class="dot" aria-hidden="true"></i></a>
+        <a href="/new/#games-title" data-game="1">World of Warcraft</a>
+        <a href="/new/#games-title" data-game="2">Overwatch</a>
+        <a href="/new/#games-title" data-game="3">Minecraft</a>
+        <a href="/new/#games-title" class="all">View all games<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="mega-col">
+        <h4>Coming soon</h4>
+        <a href="/new/#games-title" data-game="4">Chrono Odyssey<small>Q2 2027</small></a>
+        <a href="/new/#games-title" data-game="5">Guild Wars 3<small>Q3 2027</small></a>
+      </div>
+      <a href="/aion2" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('/new/assets/menu-aion3.webp')"></i><b>Aion 2</b><span>MMORPG · XOXO legion</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-wow.webp')"></i><b>World of Warcraft</b><span>MMORPG · Forever</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-ow3.webp')"></i><b>Overwatch</b><span>Hero shooter</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-mc2.webp')"></i><b>Minecraft</b><span>Sandbox · Cobblemon</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-chrono2.webp')"></i><b>Chrono Odyssey</b><span>Coming Q2 2027</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-gw3.webp')"></i><b>Guild Wars 3</b><span>Coming Q3 2027</span></div>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="menu-dim" aria-hidden="true"></div>
+
+<nav class="lbar" aria-label="Legion pages">
+  <div class="lbar-in">
+    <a class="lmark" href="#"><b>Aion 2</b><span>XOXO Legion · Israphel</span></a>
+    <div class="ltabs">
+      <a class="ltab" href="/new/mockups/legion-home.html">Home</a>
+      <a class="ltab" href="#">Calendar</a>
+      <a class="ltab" href="#">Roster</a>
+      <a class="ltab on" href="#" aria-current="page">Ludra</a>
+      <a class="ltab" href="#">Siege</a>
+      <a class="ltab" href="#">Class masters</a>
+      <a class="ltab" href="#">Best Look</a>
+      <a class="ltab" href="#">Vacations</a>
+      <span class="lsep" aria-hidden="true"></span>
+      <a class="ltab" href="#">My character</a>
+      <a class="ltab officer-only" href="#">Members <span class="n">1</span></a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div class="phead">
+    <div>
+      <h1 class="cond">Ludra</h1>
+      <p>10-man raid, two teams of five. Pick a run and press Join. Whoever makes a run picks how many tanks, healers and DPS it needs, and you take a spot for your class.</p>
+      <div class="reqs"><span class="chip">Normal · 2,800+ gear score</span><span class="chip hard">Hard · 3,000+ gear score</span></div>
+    </div>
+    <button class="btn fill" type="button" id="newrun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New run</button>
+  </div>
+
+  <div class="sec"><h2>Upcoming runs</h2><small id="upn"></small></div>
+  <div class="runs" id="runs"></div>
+
+  <div class="sec"><h2>Past runs</h2><small>Cleared runs give everyone in them the Ludra cleared badge</small></div>
+  <div class="past" id="past"></div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="New Ludra run" aria-hidden="true">
+  <div class="dhead"><h2 class="cond" id="dtitle">New run</h2><button class="btn sm ghost" type="button" id="dclose">Close</button></div>
+  <div class="dbody">
+    <div class="two">
+      <label class="field"><span class="lbl">Date</span><input type="date" id="fday"></label>
+      <label class="field"><span class="lbl">Start time (Pacific)</span><input type="time" id="ftime" value="21:00"></label>
+    </div>
+    <div class="field"><span class="lbl">Mode</span>
+      <div class="seg" id="fmode"><button type="button" data-m="normal" class="on">Normal<small>2,800+</small></button><button type="button" data-m="hard">Hard<small>3,000+</small></button></div>
+    </div>
+    <div class="field"><span class="lbl">Team layout · 10 spots</span>
+      <div class="presets" id="fpre">
+        <button type="button" data-pre="2,2,6,0">Standard</button>
+        <button type="button" data-pre="1,2,7,0">1 tank</button>
+        <button type="button" data-pre="1,3,6,0">Extra healer</button>
+        <button type="button" data-pre="0,0,0,10">Anyone</button>
+      </div>
+      <div class="lay" id="flay"></div>
+      <div class="laysum" id="laysum"></div>
+      <span class="lbl" style="text-transform:none;letter-spacing:0;font:400 12.5px/1.4 Inter,sans-serif">People can go on either team. You can move anyone between teams after.</span>
+    </div>
+    <label class="field"><span class="lbl">Note (optional)</span><textarea id="fnote" maxlength="120" placeholder="e.g. Learning run, new people welcome"></textarea></label>
+    <label class="check"><input type="checkbox" id="fweekly"><span>Repeat every week<small>A new run is made for the same day and time each week.</small></span></label>
+    <div class="shows"><b>It shows up on its own</b><ul><li>On the Calendar and on Home</li><li>On the main site's Event Schedule</li><li>You're signed up for it automatically</li></ul></div>
+    <div class="ferr" id="ferr" role="alert"></div>
+  </div>
+  <div class="dfoot"><button class="btn" type="button" id="dcancel">Cancel</button><button class="btn fill" type="button" id="dsave">Create run</button></div>
+</aside>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="mockbar" role="group" aria-label="Mockup view">
+  <span>Mockup · Seeing it as</span>
+  <button type="button" data-v="member" class="on">Member</button>
+  <button type="button" data-v="officer">Officer</button>
+</div>
+
+<script src="/new/header.js?v=9"></script>
+<script>
+(function () {
+  /* ---------- sample data ---------- */
+  var CLS = { Gladiator: ['GL', '#ff6b4a'], Templar: ['TE', '#e8b84a'], Assassin: ['AS', '#b36bff'], Ranger: ['RA', '#5fd17a'], Sorcerer: ['SO', '#5aa2ff'], Spiritmaster: ['SP', '#3fd0c9'], Cleric: ['CL', '#f1f1d6'], Chanter: ['CH', '#ff9d3c'] };
+  var ROLE = { Gladiator: 'tank', Templar: 'tank', Cleric: 'heal', Chanter: 'heal', Assassin: 'dps', Ranger: 'dps', Sorcerer: 'dps', Spiritmaster: 'dps' };
+  var ROLES = ['tank', 'heal', 'dps'], TEAM = 5, SPOTS = 10;
+  var RNAME = { tank: 'Tanks', heal: 'Healers', dps: 'DPS', any: 'Any role' }, RONE = { tank: 'Tank', heal: 'Healer', dps: 'DPS' };
+  var MIN = { normal: 2800, hard: 3000 };
+  var ME = { n: 'Kaitest', c: 'Gladiator', gs: 2950, img: '/new/assets/aion-tilt-front.webp', crop: 'transform:scale(2.6);transform-origin:58% 26%', me: true };
+  function P(n, c, gs) { return { n: n, c: c, gs: gs }; }
+  function L(t, h, d, a) { return { tank: t, heal: h, dps: d, any: a }; }   // a run's layout: spots per role, plus spots any class can take
+  function at(days, h, m) { var d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, m || 0, 0, 0); return d; }
+
+  var officer = false, sel = null, uid = 10;
+  var runs = [
+    { id: 1, mode: 'normal', when: at(2, 21), by: 'Mina', weekly: true, note: 'Weekly clear. Bring potions and food.', open: true, lay: L(2, 2, 6, 0),
+      people: [P('Rin', 'Templar', 2790), P('Mina', 'Cleric', 2610), P('Orrin', 'Chanter', 2705), P('Jaxx', 'Assassin', 2880), P('Zessai', 'Sorcerer', 3020), P('Vex', 'Ranger', 2930), P('Lyra', 'Spiritmaster', 2840), P('Nyxa', 'Sorcerer', 2810)], wait: [] },
+    { id: 2, mode: 'hard', when: at(4, 20), by: 'Thorne', weekly: false, note: 'Hard mode push. One tank, extra damage. Know the fights please.', lay: L(1, 2, 7, 0),
+      people: [P('Thorne', 'Gladiator', 3100), P('Sera', 'Cleric', 3060), P('Quill', 'Chanter', 3010), P('Zessai', 'Sorcerer', 3020), P('Shade', 'Assassin', 3150), P('Wisp', 'Spiritmaster', 3005), P('Kord', 'Ranger', 3080), P('Ash', 'Assassin', 3110), P('Pyra', 'Sorcerer', 3030), P('Vale', 'Ranger', 3045)],
+      wait: [P('Ironveil', 'Templar', 3040)] },
+    { id: 3, mode: 'normal', when: at(7, 19, 30), by: 'Jaxx', weekly: false, note: 'Learning run, new people welcome. We explain every fight.', lay: L(1, 3, 4, 2),
+      people: [P('Jaxx', 'Assassin', 2880), P('Toma', 'Cleric', 2550), P('Fen', 'Ranger', 2490)], wait: [] }
+  ];
+  var past = [
+    { id: 90, mode: 'normal', when: at(-1, 21), by: 'Kaitest', n: 10, result: null },
+    { id: 91, mode: 'hard', when: at(-6, 20), by: 'Thorne', n: 10, result: 'cleared' },
+    { id: 92, mode: 'normal', when: at(-8, 21), by: 'Mina', n: 9, result: 'not' }
+  ];
+  runs.forEach(split);
+
+  /* ---------- helpers ---------- */
+  var $ = function (s) { return document.querySelector(s); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmtTime(d) { return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  function fmtDay(d) { return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); }
+  function et(d) { return fmtTime(new Date(d.getTime() + 3 * 36e5)); }
+  function until(d) {
+    var m = Math.max(0, Math.round((d - Date.now()) / 6e4)), days = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+    return days ? 'Starts in ' + days + (days === 1 ? ' day ' : ' days ') + h + 'h' : 'Starts in ' + h + 'h ' + (m % 60) + 'm';
+  }
+  function roleOf(p) { return ROLE[p.c]; }
+  function count(list, r) { return list.filter(function (p) { return roleOf(p) === r; }).length; }
+  /* people beyond a role's own spots use the "any role" spots */
+  function anyUsed(list, lay) { return ROLES.reduce(function (a, r) { return a + Math.max(0, count(list, r) - lay[r]); }, 0); }
+  function fits(list, lay, r) { return count(list, r) < lay[r] || anyUsed(list, lay) < lay.any; }
+  function layText(lay) {
+    var bits = [];
+    if (lay.tank) bits.push(lay.tank + (lay.tank === 1 ? ' tank' : ' tanks'));
+    if (lay.heal) bits.push(lay.heal + (lay.heal === 1 ? ' healer' : ' healers'));
+    if (lay.dps) bits.push(lay.dps + ' DPS');
+    if (lay.any) bits.push(lay.any + ' any role');
+    return bits.join(' · ');
+  }
+  function manages(run) { return officer || run.by === ME.n; }
+  var toastT;
+  function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 3200); }
+
+  /* put one person on whichever team has room: the one with fewer of their role, then the lower total gear score */
+  function place(run, p) {
+    var r = roleOf(p), best = null;
+    [1, 2].forEach(function (t) {
+      var on = run.people.filter(function (x) { return x.team === t; });
+      if (on.length >= TEAM) return;
+      var n = count(on, r), gs = on.reduce(function (a, x) { return a + x.gs; }, 0);
+      if (!best || n < best.n || (n === best.n && gs < best.gs)) best = { t: t, n: n, gs: gs };
+    });
+    p.team = best ? best.t : 1;
+  }
+  /* balance both teams from scratch: tanks first, then healers, then DPS, strongest first */
+  function split(run) {
+    var all = run.people.slice().sort(function (a, b) { return b.gs - a.gs; }), everyone = run.people;
+    run.people = [];
+    ROLES.forEach(function (r) { all.filter(function (p) { return roleOf(p) === r; }).forEach(function (p) { place(run, p); run.people.push(p); }); });
+    run.people = everyone;
+  }
+
+  /* ---------- drawing ---------- */
+  function pipRow(label, n, cap, mine) {
+    var h = '';
+    for (var i = 0; i < cap; i++) h += '<i class="' + (i < n ? (mine && i === n - 1 ? 'me' : 'on') : '') + '"></i>';
+    return '<div class="role' + (n >= cap ? ' full' : '') + '"><span class="lbl">' + label + '</span><span class="pips" aria-hidden="true">' + h + '</span><span class="c">' + n + ' of ' + cap + '</span></div>';
+  }
+  function pips(run) {
+    var h = '', meR = roleOf(ME), meIn = run.people.some(function (p) { return p.me; });
+    ROLES.forEach(function (r) {
+      if (!run.lay[r]) return;
+      var n = count(run.people, r);
+      h += pipRow(RNAME[r], Math.min(n, run.lay[r]), run.lay[r], meIn && meR === r && n <= run.lay[r]);
+    });
+    if (run.lay.any) h += pipRow('Any role', anyUsed(run.people, run.lay), run.lay.any, meIn && count(run.people, meR) > run.lay[meR]);
+    return h;
+  }
+  /* the real hub has each member's in-game portrait (saved when they link their character). The mockup only has one for you. */
+  function pfp(p) {
+    var letter = esc(p.n.charAt(0).toUpperCase());
+    return '<span class="pfp" aria-hidden="true">' + letter + (p.img ? '<img src="' + esc(p.img) + '" alt=""' + (p.crop ? ' style="' + p.crop + '"' : '') + ' onerror="this.remove()">' : '') + '</span>';
+  }
+  function who(p) { return '<span class="who">' + esc(p.n) + (p.me ? ' (you)' : '') + '<small>' + esc(p.c) + '</small></span>'; }
+  function slot(run, p, t) {
+    var mg = manages(run), tag = mg ? 'button type="button"' : 'div', end = mg ? 'button' : 'div';
+    if (!p) return '<' + tag + ' class="slot open"' + (mg ? ' data-open="' + run.id + ':' + t + '"' : '') + '><i>+</i>Open spot</' + end + '>';
+    var k = CLS[p.c], idx = run.people.indexOf(p), s = sel && sel.run === run.id && sel.idx === idx;
+    return '<' + tag + ' class="slot' + (p.me ? ' me' : '') + (p.gs < MIN[run.mode] ? ' low' : '') + (s ? ' sel' : '') + '" style="--c:' + k[1] + '"' + (mg ? ' data-p="' + run.id + ':' + idx + '"' : '') + '>' +
+      pfp(p) + who(p) + '<span class="r"><span class="gs">' + p.gs.toLocaleString() + '</span><span class="rt">' + RONE[roleOf(p)] + '</span></span></' + end + '>';
+  }
+  function team(run, t) {
+    var list = run.people.filter(function (p) { return p.team === t; })
+      .sort(function (a, b) { return ROLES.indexOf(roleOf(a)) - ROLES.indexOf(roleOf(b)) || b.gs - a.gs; });
+    var gs = list.reduce(function (a, p) { return a + p.gs; }, 0), h = list.map(function (p) { return slot(run, p, t); }).join('');
+    for (var i = list.length; i < TEAM; i++) h += slot(run, null, t);
+    return '<div class="team"><h4 class="lbl">Team ' + t + ' <small>' + list.length + ' of 5' + (list.length ? ' · avg ' + Math.round(gs / list.length).toLocaleString() : '') + '</small></h4>' + h + '</div>';
+  }
+  function card(run, i) {
+    var inRun = run.people.filter(function (p) { return p.me; })[0], wi = -1;
+    run.wait.forEach(function (p, j) { if (p.me) wi = j; });
+    var room = fits(run.people, run.lay, roleOf(ME)), total = run.people.length, mg = manages(run);
+    var status = inRun ? '<span class="chip in">You\'re in · Team ' + inRun.team + '</span>' : wi >= 0 ? '<span class="chip wait">Waitlist #' + (wi + 1) + '</span>' : '';
+    var main = inRun ? '<button class="btn sm" type="button" data-leave="' + run.id + '">Leave</button>'
+      : wi >= 0 ? '<button class="btn sm" type="button" data-leave="' + run.id + '">Leave waitlist</button>'
+      : '<button class="btn sm fill" type="button" data-join="' + run.id + '">' + (room ? 'Join' : 'Join waitlist') + '</button>';
+    var h = '<article class="run' + (run.mode === 'hard' ? ' hard' : '') + (inRun ? ' mine-in' : '') + '" style="--d:' + i + '">' +
+      '<div class="rhead">' +
+        '<div class="date"><span>' + run.when.toLocaleDateString('en-US', { weekday: 'short' }) + '</span><b>' + run.when.getDate() + '</b><span>' + run.when.toLocaleDateString('en-US', { month: 'short' }) + '</span></div>' +
+        '<div class="info"><h3>' + (run.mode === 'hard' ? 'Hard mode' : 'Normal mode') + '</h3>' +
+          '<div class="meta"><span class="t">' + fmtDay(run.when) + ' · ' + fmtTime(run.when) + ' PT <small>/ ' + et(run.when) + ' ET</small></span></div>' +
+          '<div class="meta"><span class="cdn">' + until(run.when) + '</span>' + (run.weekly ? '<span class="chip">Every ' + run.when.toLocaleDateString('en-US', { weekday: 'long' }) + '</span>' : '') + '<span class="chip">By ' + esc(run.by) + '</span></div>' +
+          (run.note ? '<p class="note">' + esc(run.note) + '</p>' : '') + '</div>' +
+        '<div class="roles">' + pips(run) + (run.wait.length ? '<span class="waitn">' + run.wait.length + ' on the waitlist</span>' : '') + '</div>' +
+        '<div class="act">' + status + '<div class="row">' + main + '<button class="btn sm ghost" type="button" data-open-run="' + run.id + '">' + (run.open ? 'Hide' : 'Who\'s in') + ' (' + total + '/10)</button></div></div>' +
+      '</div>';
+    if (run.warn) h += '<div class="warnbox" role="alert"><span><b>Your gear score is ' + ME.gs.toLocaleString() + '.</b> ' + (run.mode === 'hard' ? 'Hard' : 'Normal') + ' mode asks for ' + MIN[run.mode].toLocaleString() + '+. You can still join, and the run\'s leader will see it.</span>' +
+      '<div class="row"><button class="btn sm" type="button" data-nowarn="' + run.id + '">Not this time</button><button class="btn sm fill" type="button" data-force="' + run.id + '">Join anyway</button></div></div>';
+    if (run.open) {
+      h += '<div class="rbody"><div class="teams">' + team(run, 1) + team(run, 2) + '</div>';
+      if (run.wait.length) h += '<div class="waitl"><span class="lbl">Waitlist · first in line moves up when a spot for their class opens</span>' + run.wait.map(function (p) { var k = CLS[p.c]; return '<div class="slot' + (p.me ? ' me' : '') + '" style="--c:' + k[1] + '">' + pfp(p) + who(p) + '<span class="r"><span class="gs">' + p.gs.toLocaleString() + '</span><span class="rt">' + RONE[roleOf(p)] + '</span></span></div>'; }).join('') + '</div>';
+      if (mg) h += '<div class="tools"><span class="hint">' + (run.by === ME.n ? 'You made this run. ' : 'Officer tools. ') + 'Tap a person, then someone on the other team to swap them, or an open spot to move them.</span>' +
+        '<button class="btn sm" type="button" data-split="' + run.id + '">Auto-split teams</button><button class="btn sm" type="button" data-edit="' + run.id + '">Edit</button><button class="btn sm danger" type="button" data-cancel="' + run.id + '">' + (run.sure ? 'Tap again to cancel' : 'Cancel run') + '</button></div>';
+      h += '</div>';
+    }
+    return h + '</article>';
+  }
+  function draw() {
+    runs.sort(function (a, b) { return a.when - b.when; });
+    $('#runs').innerHTML = runs.length ? runs.map(card).join('') : '<div class="empty">No runs planned yet. Press New run to start one.</div>';
+    // the layout under each run's title
+    runs.forEach(function (run, i) {
+      var meta = document.querySelectorAll('.run')[i].querySelectorAll('.info .meta')[1];
+      meta.insertAdjacentHTML('beforeend', '<span class="chip">' + layText(run.lay) + '</span>');
+    });
+    var mine = runs.filter(function (r) { return r.people.some(function (p) { return p.me; }); }).length;
+    $('#upn').textContent = runs.length + (runs.length === 1 ? ' run' : ' runs') + (mine ? ' · you\'re in ' + mine : '');
+    $('#past').innerHTML = past.map(function (p) {
+      var mg = officer || p.by === ME.n;
+      var res = p.result === 'cleared' ? '<span class="chip clr">Cleared · ' + p.n + ' got the badge</span>' : p.result === 'not' ? '<span class="chip no">Not cleared</span>'
+        : mg ? '<span class="lbl">How did it go?</span><button class="btn sm" type="button" data-res="' + p.id + ':not">Not cleared</button><button class="btn sm fill" type="button" data-res="' + p.id + ':cleared">Cleared</button>'
+        : '<span class="chip">Waiting for ' + esc(p.by) + '</span>';
+      return '<div class="prow"><span class="d">' + p.when.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</span><span class="w">' + (p.mode === 'hard' ? 'Hard mode' : 'Normal mode') + '<small>By ' + esc(p.by) + ' · ' + p.n + ' people</small></span><span class="res">' + res + '</span></div>';
+    }).join('');
+  }
+
+  /* ---------- actions ---------- */
+  function find(id) { return runs.filter(function (r) { return r.id === +id; })[0]; }
+  function join(run) {
+    var me = { n: ME.n, c: ME.c, gs: ME.gs, img: ME.img, crop: ME.crop, me: true }, r = roleOf(me);
+    run.warn = false;
+    if (!fits(run.people, run.lay, r)) {
+      run.wait.push(me);
+      toast(run.lay[r] || run.lay.any ? 'The ' + (r === 'dps' ? 'DPS' : RONE[r].toLowerCase()) + ' spots are full. You\'re #' + run.wait.length + ' on the waitlist.' : 'This run has no ' + RONE[r].toLowerCase() + ' spots. You\'re on the waitlist in case the leader changes it.');
+      return;
+    }
+    place(run, me); run.people.push(me); run.open = true;
+    toast('You\'re in. Team ' + me.team + '.');
+  }
+  /* move people up from the waitlist, first in line first, while their class still fits */
+  function promote(run) {
+    var moved = [];
+    for (var j = 0; j < run.wait.length; j++) {
+      var p = run.wait[j];
+      if (run.people.length < SPOTS && fits(run.people, run.lay, roleOf(p))) { run.wait.splice(j--, 1); place(run, p); run.people.push(p); moved.push(p.n); }
+    }
+    return moved;
+  }
+  function leave(run) {
+    var wasIn = run.people.some(function (p) { return p.me; });
+    run.wait = run.wait.filter(function (p) { return !p.me; });
+    if (!wasIn) { toast('You left the waitlist.'); return; }
+    run.people = run.people.filter(function (p) { return !p.me; });
+    var up = promote(run);
+    toast(up.length ? 'You left. ' + up.join(', ') + ' moved up from the waitlist.' : 'You left the run.');
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.closest('.drawer')) return;
+    var d = b.dataset, run;
+    if (d.join) { run = find(d.join); if (ME.gs < MIN[run.mode]) { run.warn = true; draw(); return; } join(run); draw(); }
+    else if (d.force) { join(find(d.force)); draw(); }
+    else if (d.nowarn) { find(d.nowarn).warn = false; draw(); }
+    else if (d.leave) { leave(find(d.leave)); draw(); }
+    else if (d.openRun) { run = find(d.openRun); run.open = !run.open; draw(); }
+    else if (d.split) { split(find(d.split)); sel = null; toast('Teams balanced by class and gear score.'); draw(); }
+    else if (d.cancel) {
+      run = find(d.cancel);
+      if (!run.sure) { run.sure = true; draw(); setTimeout(function () { run.sure = false; draw(); }, 3000); return; }
+      runs = runs.filter(function (x) { return x !== run; }); toast('Run cancelled. Everyone in it gets a heads-up.'); draw();
+    }
+    else if (d.edit) openDrawer(find(d.edit));
+    else if (d.res) {
+      var parts = d.res.split(':'), p = past.filter(function (x) { return x.id === +parts[0]; })[0];
+      p.result = parts[1]; toast(p.result === 'cleared' ? p.n + ' people got the Ludra cleared badge.' : 'Marked as not cleared. Next time!'); draw();
+    }
+    else if (d.p) {   // tap one person, then someone on the other team: they swap
+      var ps = d.p.split(':'); run = find(ps[0]); var idx = +ps[1];
+      if (!sel || sel.run !== run.id || sel.idx === idx) { sel = sel && sel.run === run.id && sel.idx === idx ? null : { run: run.id, idx: idx }; draw(); return; }
+      var a = run.people[sel.idx], c = run.people[idx];
+      if (a.team === c.team) { sel = { run: run.id, idx: idx }; draw(); return; }
+      var t = a.team; a.team = c.team; c.team = t; sel = null; toast(a.n + ' and ' + c.n + ' swapped teams.'); draw();
+    }
+    else if (d.open) {   // tap a person, then an open spot: they move there
+      var o = d.open.split(':'); run = find(o[0]);
+      if (!sel || sel.run !== run.id) { toast('Tap a person first, then the open spot.'); return; }
+      var m = run.people[sel.idx];
+      if (m.team === +o[1]) { sel = null; draw(); return; }
+      m.team = +o[1]; sel = null; toast(m.n + ' moved to Team ' + o[1] + '.'); draw();
+    }
+  });
+
+  /* ---------- new / edit run drawer ---------- */
+  var editing = null, mode = 'normal', lay = L(2, 2, 6, 0);
+  var LROWS = [['tank', 'Tanks', 'Gladiator, Templar'], ['heal', 'Healers', 'Cleric, Chanter'], ['dps', 'DPS', 'Assassin, Ranger, Sorcerer, Spiritmaster'], ['any', 'Any role', 'Any class can take these']];
+  function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function setMode(m) { mode = m; document.querySelectorAll('#fmode button').forEach(function (x) { x.classList.toggle('on', x.dataset.m === m); }); }
+  function layTotal() { return lay.tank + lay.heal + lay.dps + lay.any; }
+  function drawLay() {
+    var tot = layTotal();
+    $('#flay').innerHTML = LROWS.map(function (r) {
+      return '<div class="lrow"><span class="nm">' + r[1] + '<small>' + r[2] + '</small></span><span class="step"><button type="button" data-st="' + r[0] + ':-1" aria-label="One fewer ' + r[1] + '"' + (lay[r[0]] ? '' : ' disabled') + '>&minus;</button><b>' + lay[r[0]] + '</b><button type="button" data-st="' + r[0] + ':1" aria-label="One more ' + r[1] + '"' + (tot < SPOTS ? '' : ' disabled') + '>+</button></span></div>';
+    }).join('');
+    var s = $('#laysum');
+    s.className = 'laysum ' + (tot === SPOTS ? 'good' : 'bad');
+    s.innerHTML = '<span>' + (tot === SPOTS ? 'All 10 spots set' : tot + ' of 10 spots set. ' + (SPOTS - tot) + ' left to give out.') + '</span>';
+    var key = [lay.tank, lay.heal, lay.dps, lay.any].join(',');
+    document.querySelectorAll('#fpre button').forEach(function (x) { x.classList.toggle('on', x.dataset.pre === key); });
+  }
+  function openDrawer(run) {
+    editing = run || null;
+    var w = run ? run.when : at(3, 21);
+    $('#dtitle').textContent = run ? 'Edit run' : 'New run';
+    $('#dsave').textContent = run ? 'Save changes' : 'Create run';
+    $('#fday').value = iso(w); $('#fday').min = iso(new Date());
+    $('#ftime').value = String(w.getHours()).padStart(2, '0') + ':' + String(w.getMinutes()).padStart(2, '0');
+    $('#fnote').value = run ? run.note : ''; $('#fweekly').checked = run ? run.weekly : false; $('#ferr').textContent = '';
+    setMode(run ? run.mode : 'normal');
+    lay = run ? L(run.lay.tank, run.lay.heal, run.lay.dps, run.lay.any) : L(2, 2, 6, 0); drawLay();
+    document.body.classList.add('drawer-open'); $('#drawer').setAttribute('aria-hidden', 'false');
+    setTimeout(function () { $('#fday').focus(); }, 300);
+  }
+  function closeDrawer() { document.body.classList.remove('drawer-open'); $('#drawer').setAttribute('aria-hidden', 'true'); }
+  $('#newrun').onclick = function () { openDrawer(null); };
+  $('#dclose').onclick = closeDrawer; $('#dcancel').onclick = closeDrawer; $('#scrim').onclick = closeDrawer;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) closeDrawer(); });
+  document.querySelectorAll('#fmode button').forEach(function (b) { b.onclick = function () { setMode(b.dataset.m); }; });
+  $('#flay').onclick = function (e) {
+    var b = e.target.closest('[data-st]'); if (!b || b.disabled) return;
+    var s = b.dataset.st.split(':'); lay[s[0]] = Math.max(0, lay[s[0]] + +s[1]); $('#ferr').textContent = ''; drawLay();
+  };
+  document.querySelectorAll('#fpre button').forEach(function (b) {
+    b.onclick = function () { var v = b.dataset.pre.split(',').map(Number); lay = L(v[0], v[1], v[2], v[3]); $('#ferr').textContent = ''; drawLay(); };
+  });
+  $('#dsave').onclick = function () {
+    var day = $('#fday').value, time = $('#ftime').value;
+    if (!day || !time) { $('#ferr').textContent = 'Pick a date and a start time.'; return; }
+    var p = day.split('-').map(Number), t = time.split(':').map(Number), when = new Date(p[0], p[1] - 1, p[2], t[0], t[1]);
+    if (when < Date.now()) { $('#ferr').textContent = 'That time has already passed.'; return; }
+    if (layTotal() !== SPOTS) { $('#ferr').textContent = 'Give out all 10 spots in the team layout.'; return; }
+    var note = $('#fnote').value.trim(), weekly = $('#fweekly').checked, nl = L(lay.tank, lay.heal, lay.dps, lay.any);
+    if (editing) {
+      // a new layout has to leave room for everyone already in the run
+      if (anyUsed(editing.people, nl) > nl.any) {
+        var over = ROLES.filter(function (r) { return count(editing.people, r) > nl[r]; }).map(function (r) { return count(editing.people, r) + ' ' + (r === 'dps' ? 'DPS' : RNAME[r].toLowerCase()); });
+        $('#ferr').textContent = 'This run already has ' + over.join(' and ') + ', more than the new layout fits. Add spots for them (Any role works too).';
+        return;
+      }
+      editing.when = when; editing.mode = mode; editing.note = note; editing.weekly = weekly; editing.lay = nl;
+      var up = promote(editing);
+      toast('Run updated.' + (up.length ? ' ' + up.join(', ') + ' moved up from the waitlist.' : ' Everyone in it sees the change.'));
+    } else {
+      var me = { n: ME.n, c: ME.c, gs: ME.gs, img: ME.img, crop: ME.crop, me: true }, run = { id: ++uid, mode: mode, when: when, by: ME.n, weekly: weekly, note: note, open: true, lay: nl, people: [], wait: [] };
+      if (fits([], nl, roleOf(me))) { place(run, me); run.people.push(me); toast('Run created. It\'s on the Calendar and the main site now.'); }
+      else toast('Run created. Your layout has no spot for a ' + RONE[roleOf(me)].toLowerCase() + ', so you\'re not in it.');
+      runs.push(run);
+    }
+    closeDrawer(); draw();
+  };
+
+  /* mockup switch */
+  document.querySelectorAll('.mockbar button').forEach(function (b) {
+    b.onclick = function () {
+      officer = b.dataset.v === 'officer'; sel = null;
+      document.body.classList.toggle('officer', officer);
+      document.querySelectorAll('.mockbar button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      draw();
+    };
+  });
+  draw();
+  setInterval(draw, 60000);   // keeps the "Starts in" lines current
+})();
+</script>
+</body>
+</html>

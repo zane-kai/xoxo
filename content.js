@@ -9,7 +9,7 @@ window.XOXO = {
   // soon = shown instead when the game is not out yet.
 
   slides: [
-    { id: 'xoxo', name: 'READY UP', short: 'XOXO', kind: 'community', board: true,
+    { id: 'xoxo', name: 'GG', short: 'XOXO', kind: 'community', board: true,
       plan: 'XOXO is a Discord for people who play together. Pick a game, find your people, stay for the bad jokes.' },
     { id: 'aion2', name: 'AION 2', short: 'AION 2', kind: 'MMORPG', tag: 'TWICE', art: 'art-aion3.webp', tilt: 'art-aion3-side.webp', col: 'art-aion3-col.webp',
       plan: 'We play as the TWICE legion. Sieges, dungeons and a roster that knows your gear score better than you do.',

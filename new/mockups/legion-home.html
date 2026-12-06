@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Aion 2 legion Home | XOXO</title>
+<meta name="theme-color" content="#121212">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/new/header.css?v=8">
+<style>
+/* MOCKUP ONLY: the calmer Aion 2 legion Home and the new legion bar, with made-up sample data. Not wired to the hub. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--white);font:400 15px/1.5 'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(/new/assets/texture-swirl.webp) center/cover no-repeat;opacity:.12}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:root{--line:rgba(255,255,255,.1);--muted:rgba(244,244,244,.58);--tile:rgba(20,20,20,.92);--acc:#b36bff;--acc-ink:#fff}
+.lbl{font-family:var(--wide);font-stretch:125%;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cond{font-family:var(--wide);font-stretch:62%;font-weight:900;text-transform:uppercase;line-height:.9}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:42px;padding:0 20px;border:1px solid rgba(255,255,255,.22);white-space:nowrap;
+  font-family:var(--wide);font-stretch:125%;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;transition:border-color .2s,filter .2s,background .2s}
+.btn:hover{border-color:#fff}
+.btn.fill{background:var(--red);border-color:var(--red);color:#fff}
+.btn.fill:hover{filter:brightness(1.12)}
+.btn.sm{height:34px;padding:0 14px;font-size:10px}
+.btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* mockup switch */
+.mockbar{position:fixed;left:14px;bottom:14px;z-index:70;display:flex;align-items:center;gap:4px;padding:5px;background:#000;border:1px dashed rgba(255,255,255,.35)}
+.mockbar span{padding:0 10px;font:700 10.5px/1 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.6);white-space:nowrap}
+.mockbar button{height:30px;padding:0 12px;font:700 10.5px/1 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.mockbar button.on{background:#fff;color:#000}
+
+/* ---------- the legion bar: replaces the left sidebar on every legion page ---------- */
+.lbar{position:sticky;top:var(--head);z-index:40;margin-top:var(--head);background:rgba(14,14,14,.95);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.lbar-in{max-width:1180px;margin:0 auto;padding:0 var(--pad);display:flex;align-items:center;gap:26px;height:56px}
+.lmark{display:flex;flex-direction:column;flex:none;line-height:1}
+.lmark b{font-family:var(--wide);font-stretch:62%;font-size:24px;font-weight:900;text-transform:uppercase}
+.lmark span{margin-top:3px;font-family:var(--wide);font-stretch:125%;font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--red)}
+.ltabs{display:flex;align-items:stretch;gap:2px;height:100%;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.ltabs::-webkit-scrollbar{display:none}
+.ltab{position:relative;display:flex;align-items:center;gap:7px;padding:0 11px;white-space:nowrap;font-family:var(--wide);font-stretch:125%;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:rgba(244,244,244,.58);transition:color .2s}
+.ltab:hover,.ltab.on{color:#fff}
+.ltab.on::after{content:"";position:absolute;left:11px;right:11px;bottom:0;height:2px;background:var(--red)}
+.ltab .n{min-width:17px;height:17px;padding:0 5px;border-radius:9px;display:grid;place-items:center;background:var(--red);color:#fff;font:800 9.5px/1 'Inter',sans-serif}
+.lsep{width:1px;margin:16px 4px;background:var(--line);flex:none}
+.officer-only{display:none}
+body.officer .officer-only{display:flex}
+
+/* ---------- page ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:24px var(--pad) 120px}
+
+/* welcome banner: their profile banner and accent, their main character */
+.hero{position:relative;border:1px solid var(--line);background:var(--tile);overflow:hidden}
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--acc);z-index:3}
+.hbg{position:absolute;inset:0;background:url(/new/assets/menu-aion3.webp) center 30%/cover no-repeat;opacity:.55}
+.hbg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,20,20,.97) 0%,rgba(20,20,20,.86) 42%,rgba(20,20,20,.25) 100%)}
+.hin{position:relative;z-index:2;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:center;padding:30px}
+.portrait{width:120px;height:120px;border:1px solid rgba(255,255,255,.16);background:#1b1b1b url(/new/assets/aion-tilt-front.webp) 58% 30%/260% no-repeat}
+.hello .lbl{color:var(--acc)}
+.hello h1{margin-top:6px;font-size:clamp(46px,5.6vw,76px)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tg{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border:1px solid var(--line);font-family:var(--wide);font-stretch:125%;font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:rgba(244,244,244,.85)}
+.tg.lead{border-color:rgba(127,140,255,.6);color:#9aa4ff}
+.tg.lead::before{content:"";width:6px;height:6px;border-radius:50%;background:#7f8cff}
+.nums{display:flex;gap:34px;margin-top:20px}
+.nums b{display:block;margin-top:4px;font-family:var(--wide);font-stretch:62%;font-size:34px;font-weight:900;line-height:1}
+.hside{display:flex;flex-direction:column;align-items:flex-end;gap:10px;text-align:right}
+.fresh{font-size:12px;color:var(--muted)}
+.fresh button{color:#fff;text-decoration:underline;text-underline-offset:3px}
+
+/* officers: one quiet line, not a whole tile */
+.oline{display:none;align-items:center;gap:14px;margin-top:14px;padding:13px 18px;border:1px solid rgba(227,20,30,.45);background:rgba(227,20,30,.08);font-size:14px}
+body.officer .oline{display:flex}
+.oline::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);flex:none;box-shadow:0 0 0 4px rgba(227,20,30,.2)}
+.oline b{font-weight:700}
+.oline .btn{margin-left:auto}
+
+/* three tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.tile{position:relative;display:flex;flex-direction:column;min-width:0;padding:24px;border:1px solid var(--line);background:var(--tile);animation:up .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * 70ms)}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.th{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.th h2{display:flex;align-items:center;gap:10px;font-family:var(--wide);font-stretch:125%;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.th h2::before{content:"";width:8px;height:8px;background:var(--red)}
+.th a{font-family:var(--wide);font-stretch:125%;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);transition:color .2s}
+.th a:hover{color:#fff}
+.big{font-family:var(--wide);font-stretch:62%;font-size:36px;font-weight:900;line-height:.95;text-transform:uppercase}
+.when{margin-top:8px;font-size:13.5px;color:rgba(244,244,244,.82)}
+.when small{display:block;color:var(--muted);font-size:12.5px}
+.cd{display:flex;gap:8px;margin:20px 0 22px}
+.cd div{flex:1;padding:10px 0;text-align:center;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.cd b{display:block;font-family:var(--wide);font-stretch:62%;font-size:28px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.cd span{font-family:var(--wide);font-stretch:125%;font-size:8.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tile .btn{margin-top:auto;align-self:flex-start}
+.spot{display:flex;align-items:baseline;gap:12px}
+.mode{display:inline-flex;align-items:center;height:22px;padding:0 8px;background:var(--red);font:800 9px/1 var(--wide);font-stretch:125%;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle}
+.team{display:flex;flex-direction:column;gap:6px;margin:18px 0 22px}
+.mate{display:flex;align-items:center;gap:10px;font-size:13px}
+.mate i{width:26px;height:26px;flex:none;display:grid;place-items:center;font:800 9px/1 var(--wide);font-stretch:125%;background:#232323;border:1px solid var(--line);color:var(--c)}
+.mate span{color:var(--muted);margin-left:auto;font-size:12px}
+.mate.me{color:#fff;font-weight:700}
+.mate.me i{border-color:var(--acc)}
+.away{display:flex;flex-direction:column;gap:12px;margin-bottom:22px}
+.aw{display:flex;align-items:center;gap:12px}
+.aw b{font-size:14px}
+.aw small{display:block;color:var(--muted);font-size:12px}
+.aw .chip{margin-left:auto;height:22px;padding:0 8px;display:inline-flex;align-items:center;border:1px solid var(--line);font:800 9px/1 var(--wide);font-stretch:125%;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.aw .chip.now{border-color:#e8b84a;color:#e8b84a}
+.quiet{font-size:13.5px;color:var(--muted)}
+
+/* this week */
+.week{margin-top:14px;padding:24px;border:1px solid var(--line);background:var(--tile)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{min-height:132px;padding:12px;border:1px solid var(--line);background:rgba(255,255,255,.015);display:flex;flex-direction:column;gap:8px}
+.day.today{border-color:rgba(227,20,30,.7);background:rgba(227,20,30,.05)}
+.day .dh{display:flex;align-items:baseline;justify-content:space-between}
+.day .dh b{font-family:var(--wide);font-stretch:125%;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.day .dh span{font-family:var(--wide);font-stretch:62%;font-size:22px;font-weight:900;line-height:1;color:rgba(244,244,244,.45)}
+.day.today .dh span{color:#fff}
+.ev{padding:7px 8px;border-left:2px solid var(--red);background:rgba(255,255,255,.04);font-size:12px;line-height:1.3}
+.ev small{display:block;color:var(--muted);font-size:11px}
+.ev.mine{border-left-color:var(--acc)}
+.legend{display:flex;gap:16px;margin-top:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;background:var(--red)}
+.legend i.mine{background:var(--acc)}
+
+/* ---------- phones ---------- */
+@media (max-width:980px){
+  .tiles{grid-template-columns:1fr 1fr}
+  .tiles .tile:last-child{grid-column:span 2}
+  .days{grid-template-columns:repeat(7,minmax(120px,1fr));overflow-x:auto;scrollbar-width:none;margin:0 -24px;padding:0 24px}
+}
+@media (max-width:760px){
+  .lbar-in{gap:14px;height:52px}
+  .lmark{display:none}
+  .ltabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .lsep{display:none}
+  .hin{grid-template-columns:auto minmax(0,1fr);gap:18px;padding:22px 18px}
+  .portrait{width:76px;height:76px;align-self:start}
+  .hbg::after{background:linear-gradient(180deg,rgba(20,20,20,.6),rgba(20,20,20,.97) 60%)}
+  .nums{gap:22px}
+  .nums b{font-size:28px}
+  .hside{grid-column:1/-1;align-items:stretch;text-align:left}
+  .hside .btn{width:100%}
+  .oline{flex-wrap:wrap}
+  .oline .btn{margin-left:0;width:100%}
+  .tiles{grid-template-columns:1fr}
+  .tiles .tile:last-child{grid-column:auto}
+  .tile,.week{padding:20px 18px}
+  .days{margin:0 -18px;padding:0 18px}
+  .mockbar span{display:none}
+}
+@media (prefers-reduced-motion:reduce){.tile{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <nav class="nav" aria-label="Main">
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-games">Games<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <a href="/new/" class="nav-link">Who we are</a>
+    <a href="/new/" class="nav-link">Content</a>
+  </nav>
+  <a href="/new/" class="logo" aria-label="XOXO, home"><span class="ink" aria-hidden="true"></span><img class="heart" src="/new/assets/xo-heart.png" alt="" aria-hidden="true"></a>
+  <div class="actions">
+    <button class="icon" type="button" aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"/></svg></button>
+    <button class="icon" type="button" aria-label="Friends online"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/><circle cx="16.5" cy="7.5" r="3"/><path d="M15.5 13.2c3.4-.4 5.6 1.8 6 5.3"/></svg></button>
+    <button class="signin" type="button">Sign in</button>
+  </div>
+  <div class="mega" id="menu-games">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>Our games</h4>
+        <a href="/aion2" data-game="0">Aion 2<i class="dot" aria-hidden="true"></i></a>
+        <a href="/new/#games-title" data-game="1">World of Warcraft</a>
+        <a href="/new/#games-title" data-game="2">Overwatch</a>
+        <a href="/new/#games-title" data-game="3">Minecraft</a>
+        <a href="/new/#games-title" class="all">View all games<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="mega-col">
+        <h4>Coming soon</h4>
+        <a href="/new/#games-title" data-game="4">Chrono Odyssey<small>Q2 2027</small></a>
+        <a href="/new/#games-title" data-game="5">Guild Wars 3<small>Q3 2027</small></a>
+      </div>
+      <a href="/aion2" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('/new/assets/menu-orig-aion3.webp')"></i><b>Aion 2</b><span>MMORPG · XOXO legion</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-orig-wow.webp')"></i><b>World of Warcraft</b><span>MMORPG · Forever</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-orig-ow3.webp')"></i><b>Overwatch</b><span>Hero shooter</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-orig-mc2.webp')"></i><b>Minecraft</b><span>Sandbox · Cobblemon</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-orig-chrono.webp')"></i><b>Chrono Odyssey</b><span>Coming Q2 2027</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-orig-gw.webp')"></i><b>Guild Wars 3</b><span>Coming Q3 2027</span></div>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="menu-dim" aria-hidden="true"></div>
+
+<!-- the legion bar: on every legion page, in place of the old left sidebar -->
+<nav class="lbar" aria-label="Legion pages">
+  <div class="lbar-in">
+    <a class="lmark" href="#"><b>Aion 2</b><span>XOXO Legion · Israphel</span></a>
+    <div class="ltabs">
+      <a class="ltab on" href="#" aria-current="page">Home</a>
+      <a class="ltab" href="#">Roster</a>
+      <a class="ltab" href="#">Ludra</a>
+      <a class="ltab" href="#">Siege</a>
+      <a class="ltab" href="#">Class masters</a>
+      <a class="ltab" href="#">Best Look</a>
+      <a class="ltab" href="#">Vacations</a>
+      <span class="lsep" aria-hidden="true"></span>
+      <a class="ltab" href="#">My character</a>
+      <a class="ltab officer-only" href="#">Members <span class="n">1</span></a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <!-- welcome banner: their profile banner + accent colour, their main character -->
+  <section class="hero" aria-label="Your character">
+    <div class="hbg" aria-hidden="true"></div>
+    <div class="hin">
+      <div class="portrait" role="img" aria-label="Kaitest's character"></div>
+      <div class="hello">
+        <span class="lbl">Welcome back</span>
+        <h1 class="cond">Kaitest</h1>
+        <div class="tags"><span class="tg">Gladiator</span><span class="tg">Level 45</span><span class="tg lead">Legion leader</span></div>
+        <div class="nums">
+          <div><span class="lbl">Gear score</span><b>2,450</b></div>
+          <div><span class="lbl">Battle power</span><b>128,400</b></div>
+          <div><span class="lbl">Legion rank</span><b>#3</b></div>
+        </div>
+      </div>
+      <div class="hside">
+        <a class="btn" href="/new/mockups/profile.html">View my profile</a>
+        <span class="fresh">Updated 2 hours ago · <button type="button">Refresh</button></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- officers only: one line, not a whole tile -->
+  <div class="oline" role="status"><span><b>1 member</b> is waiting for approval: Newbie (Cleric)</span><a class="btn sm" href="#">Review</a></div>
+
+  <div class="tiles">
+    <section class="tile" style="--d:1">
+      <div class="th"><h2>Next up</h2><a href="#">Calendar</a></div>
+      <div class="big">Fortress Siege</div>
+      <p class="when">Friday, Dec 11 · 8:00 PM PT<small>11:00 PM ET</small></p>
+      <div class="cd" id="cd" aria-label="Time until it starts">
+        <div><b id="cdd">0</b><span>Days</span></div><div><b id="cdh">00</b><span>Hours</span></div><div><b id="cdm">00</b><span>Min</span></div>
+      </div>
+      <a class="btn sm" href="#">Siege board</a>
+    </section>
+
+    <section class="tile" style="--d:2">
+      <div class="th"><h2>Your Ludra spot</h2><a href="#">All raids</a></div>
+      <div class="spot"><span class="big">Raid 2</span><span class="mode">Hard mode</span></div>
+      <p class="when">Team A · Tuesday 9:00 PM PT</p>
+      <div class="team">
+        <div class="mate me" style="--c:#ff6b4a"><i>GL</i>Kaitest (you)<span>2,450</span></div>
+        <div class="mate" style="--c:#f1f1d6"><i>CL</i>Mina<span>2,610</span></div>
+        <div class="mate" style="--c:#b36bff"><i>AS</i>Jaxx<span>2,880</span></div>
+        <div class="mate" style="--c:#5aa2ff"><i>SO</i>Zessai<span>3,020</span></div>
+      </div>
+      <a class="btn sm" href="#">Open Ludra</a>
+    </section>
+
+    <section class="tile" style="--d:3">
+      <div class="th"><h2>Away this week</h2><a href="#">Vacations</a></div>
+      <div class="away">
+        <div class="aw"><div><b>Xane</b><small>Back Monday</small></div><span class="chip now">Away now</span></div>
+        <div class="aw"><div><b>Mina</b><small>Dec 10 to Dec 13</small></div><span class="chip">Soon</span></div>
+      </div>
+      <a class="btn sm" href="#">Add my time away</a>
+    </section>
+  </div>
+
+  <section class="week" aria-label="This week">
+    <div class="th"><h2>This week</h2><a href="#">Full calendar</a></div>
+    <div class="days" id="days"></div>
+    <div class="legend"><span><i></i>Legion event</span><span><i class="mine"></i>You're in it</span></div>
+  </section>
+</main>
+
+<div class="mockbar" role="group" aria-label="Mockup view">
+  <span>Mockup · Seeing it as</span>
+  <button type="button" data-v="member" class="on">Member</button>
+  <button type="button" data-v="officer">Officer</button>
+</div>
+
+<script src="/new/header.js?v=8"></script>
+<script>
+(function () {
+  /* countdown to the next event (sample: 7 days out) */
+  var target = Date.now() + 6 * 864e5 + 4 * 36e5 + 12 * 6e4;
+  var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+  function tick() {
+    var s = Math.max(0, Math.floor((target - Date.now()) / 1000));
+    document.getElementById('cdd').textContent = Math.floor(s / 86400);
+    document.getElementById('cdh').textContent = pad(Math.floor(s % 86400 / 3600));
+    document.getElementById('cdm').textContent = pad(Math.floor(s % 3600 / 60));
+  }
+  tick(); setInterval(tick, 15000);
+
+  /* this week: today first, sample events */
+  var EV = { 1: [['Ludra Raid 2', '9:00 PM PT', true]], 3: [['Ludra Raid 1', '9:00 PM PT', false]], 6: [['Fortress Siege', '8:00 PM PT', true]], 4: [['Best Look voting ends', 'All day', false]] };
+  var names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], html = '';
+  for (var i = 0; i < 7; i++) {
+    var d = new Date(Date.now() + i * 864e5);
+    html += '<div class="day' + (i ? '' : ' today') + '"><div class="dh"><b>' + (i ? names[d.getDay()] : 'Today') + '</b><span>' + d.getDate() + '</span></div>' +
+      (EV[i] || []).map(function (e) { return '<div class="ev' + (e[2] ? ' mine' : '') + '">' + e[0] + '<small>' + e[1] + '</small></div>'; }).join('') + '</div>';
+  }
+  document.getElementById('days').innerHTML = html;
+
+  document.querySelectorAll('.mockbar button').forEach(function (b) {
+    b.onclick = function () {
+      document.body.classList.toggle('officer', b.dataset.v === 'officer');
+      document.querySelectorAll('.mockbar button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    };
+  });
+})();
+</script>
+</body>
+</html>

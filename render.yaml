@@ -1,0 +1,28 @@
+# One Render web service for the whole XO site: the XO pages plus the Aion 2 legion hub at /aion2.
+# See server/GO-LIVE.md before using this. Nothing here is a secret; the real values are typed into Render.
+services:
+  - type: web
+    name: xoxo
+    runtime: python
+    plan: free
+    buildCommand: pip install -r server/requirements.txt
+    startCommand: gunicorn --chdir server app:app --workers 1 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEV_LOGIN
+        value: "0"
+      - key: REQUIRE_APPROVAL
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: DISCORD_REDIRECT_URI
+        sync: false
+      - key: ADMIN_DISCORD_IDS
+        sync: false
+      - key: DISCORD_INVITE
+        sync: false

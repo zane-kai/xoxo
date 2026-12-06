@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XOXO</title>
+<meta name="description" content="XOXO, a gaming community on Discord.">
+<meta name="theme-color" content="#121212">
+<link rel="icon" type="image/svg+xml" href="../assets/icon.svg?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="header.css?v=9">
+<link rel="stylesheet" href="styles.css?v=18">
+</head>
+<body>
+
+<header class="top">
+  <!-- left: navigation. GAMES opens the drop-down menu below; the others don't do anything yet -->
+  <nav class="nav" aria-label="Main">
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-games">Games<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <a href="#" class="nav-link">Who we are</a>
+    <a href="#" class="nav-link">Content</a>
+  </nav>
+
+  <!-- centre: the X heart O logo -->
+  <a href="#" class="logo" aria-label="XOXO, home">
+    <span class="ink" aria-hidden="true"></span>
+    <img class="heart" src="assets/xo-heart.png" alt="" aria-hidden="true">
+  </a>
+
+  <!-- right: language, friends, sign in -->
+  <div class="actions">
+    <button class="icon" type="button" aria-label="Language">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"/></svg>
+    </button>
+    <button class="icon" type="button" aria-label="Friends online">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/><circle cx="16.5" cy="7.5" r="3"/><path d="M15.5 13.2c3.4-.4 5.6 1.8 6 5.3"/></svg>
+    </button>
+    <!-- SIGN IN: Discord sign-in (shared with the Aion 2 hub). Once signed in it shows your Discord name and opens the hub. -->
+    <button class="signin" type="button">Sign in</button>
+  </div>
+
+  <!-- GAMES drop-down: opens under the header, after 100 Thieves' menus. Each link goes to the Games section for now. -->
+  <div class="mega" id="menu-games">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>Our games</h4>
+        <!-- red dot = an event for that game is live right now (matches the Event Schedule) -->
+        <a href="/aion2" data-game="0">Aion 2<i class="dot" aria-hidden="true"></i><span class="vh"> (live now)</span></a>
+        <a href="#games-title" data-game="1">World of Warcraft</a>
+        <a href="#games-title" data-game="2">Overwatch</a>
+        <a href="#games-title" data-game="3">Minecraft</a>
+        <a href="#games-title" class="all">View all games<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="mega-col">
+        <h4>Coming soon</h4>
+        <a href="#games-title" data-game="4">Chrono Odyssey<small>Q2 2027</small></a>
+        <a href="#games-title" data-game="5">Guild Wars 3<small>Q3 2027</small></a>
+      </div>
+      <!-- preview: the original brush-stroke art of the game under the mouse (computers only); clicking it goes there too -->
+      <a href="#games-title" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('assets/menu-orig-aion3.webp')"></i><b>Aion 2</b><span>MMORPG · XOXO legion</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-wow.webp')"></i><b>World of Warcraft</b><span>MMORPG · Forever</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-ow3.webp')"></i><b>Overwatch</b><span>Hero shooter</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-mc2.webp')"></i><b>Minecraft</b><span>Sandbox · Cobblemon</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-chrono.webp')"></i><b>Chrono Odyssey</b><span>Coming Q2 2027</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-gw.webp')"></i><b>Guild Wars 3</b><span>Coming Q3 2027</span></div>
+      </a>
+    </div>
+  </div>
+</header>
+<!-- darkens the page while a menu is open; clicking it closes the menu -->
+<div class="menu-dim" aria-hidden="true"></div>
+
+<main>
+<!-- first screen: the button and the ticker -->
+<section class="hero">
+<div class="stage">
+  <button class="cta" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.8C7 5.4 9 4.9 10 4.9l.6 1.2h2.8l.6-1.2c1 0 3 .5 5 1.9 1.8 3 2.4 6.2 2.2 9.3-1.6 1.2-3.3 2-5 2.4l-1-1.6c-2.2.6-4.2.6-6.4 0l-1 1.6c-1.7-.4-3.4-1.2-5-2.4-.2-3.1.4-6.3 2.2-9.3Z"/><ellipse cx="8.9" cy="12.3" rx="1.5" ry="1.7" class="eye"/><ellipse cx="15.1" cy="12.3" rx="1.5" ry="1.7" class="eye"/></svg>
+    <span>Let's Go XO!</span>
+  </button>
+</div>
+
+<!-- bottom: the moving train of text -->
+<div class="ticker" aria-hidden="true">
+  <div class="track">
+    <span>Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> </span>
+    <span>Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> Dream <i class="x">×</i> Deliver <i class="x">×</i> </span>
+  </div>
+</div>
+</section>
+
+<!-- EVENT SCHEDULE: a table of upcoming events, after 100 Thieves' esports schedule.
+     Filled in from the Aion 2 legion calendar (officers add events there); see the script at the bottom. -->
+<div class="events-band">
+<section class="events" aria-labelledby="events-title">
+  <h2 id="events-title" class="sec-title">Event Schedule</h2>
+  <div class="sched">
+    <div class="sched-head">
+      <span>Upcoming events</span>
+      <a href="/aion2#calendar" class="view-all">View all <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
+    </div>
+    <div id="ev-list" aria-live="polite"><div class="ev-empty">Loading events…</div></div>
+  </div>
+</section>
+</div>
+
+<!-- GAMES: slanted card row in the style of Riot's games section. It slides one card at a time on its own. -->
+<section class="games" aria-labelledby="games-title">
+  <h2 id="games-title" class="sec-title">Games</h2>
+  <div class="grow">
+  <div class="gtrack">
+    <article class="gcard"><div class="art" style="background-image:url('../assets/art-aion3-col.webp');--y:53%"></div><h3>Aion 2</h3><p>MMORPG · XOXO legion</p></article>
+    <article class="gcard"><div class="art" style="background-image:url('../assets/art-wow-col.webp');--y:39%"></div><h3>World of Warcraft</h3><p>MMORPG · Forever</p></article>
+    <article class="gcard"><div class="art" style="background-image:url('../assets/art-ow3-col.webp');--y:53%"></div><h3>Overwatch</h3><p>Hero shooter</p></article>
+    <article class="gcard"><div class="art" style="background-image:url('../assets/art-mc2-col.webp');--y:43%"></div><h3>Minecraft</h3><p>Sandbox · Cobblemon</p></article>
+    <article class="gcard"><div class="art" style="background-image:url('../assets/art-chrono2-col.webp');--y:16%"></div><h3>Chrono Odyssey</h3><p>Coming Q2 2027</p></article>
+    <article class="gcard"><div class="art" style="background-image:url('../assets/art-gw3-col.webp');--y:37%"></div><h3>Guild Wars 3</h3><p>Coming Q3 2027</p></article>
+  </div>
+  </div>
+</section>
+
+<!-- ABOUT XO: three cards, pictures to come -->
+<section class="about" aria-labelledby="about-title">
+  <h2 id="about-title" class="sec-title">About XO</h2>
+  <div class="cards">
+    <article class="card">
+      <div class="pic"><img class="photo" src="assets/about-culture.webp" alt="XO members gathered together in Aion 2" loading="lazy"></div>
+      <h3>Culture</h3>
+      <p>Good people, good games, bad jokes. XO is a place where everyone is welcome, nobody plays alone, and respect always comes first.</p>
+      <a href="#" class="more">Explore culture</a>
+    </article>
+    <article class="card">
+      <div class="pic"><img class="photo" src="assets/about-manga-2.webp" alt="Pencil sketch of characters from the XO manga, a work in progress" loading="lazy"></div>
+      <h3>Manga</h3>
+      <p>Our other obsession. From the classics to hidden gems, we read, rank and argue about manga and anime together.</p>
+      <a href="#" class="more">Explore manga</a>
+    </article>
+    <article class="card">
+      <div class="pic"><img class="photo" src="assets/about-teams.webp" alt="A championship trophy on stage under bright lights" loading="lazy"></div>
+      <h3>Championship Teams</h3>
+      <p>When it is time to compete, we lock in. Our teams train, scrim and chase titles in the games we love most.</p>
+      <a href="#" class="more">View teams</a>
+    </article>
+  </div>
+</section>
+</main>
+
+<!-- footer: link columns and an email sign-up (looks only, nothing works yet) -->
+<footer class="foot">
+  <div class="foot-grid">
+    <nav class="fcol" aria-label="About XO">
+      <h4>About XO</h4>
+      <a href="#">About</a>
+      <a href="#">Games</a>
+      <a href="#">Culture</a>
+      <a href="#">Manga</a>
+      <a href="#">Teams</a>
+    </nav>
+    <nav class="fcol" aria-label="Social">
+      <h4>Social</h4>
+      <a href="#">Discord</a>
+      <a href="#">TikTok</a>
+      <a href="#">YouTube</a>
+      <a href="#">Instagram</a>
+      <a href="#">X</a>
+    </nav>
+    <nav class="fcol" aria-label="Community">
+      <h4>Community</h4>
+      <a href="#">XOXO Legion</a>
+      <a href="#">Events</a>
+      <a href="#">Content</a>
+    </nav>
+    <nav class="fcol" aria-label="Support">
+      <h4>Support</h4>
+      <a href="#">FAQ</a>
+      <a href="#">Contact Us</a>
+      <a href="#">Community Rules</a>
+      <a href="#">Accessibility</a>
+    </nav>
+    <div class="fcol signup">
+      <h4>Get the latest updates and news from XO.</h4>
+      <div class="email">
+        <input type="email" placeholder="Email address" aria-label="Email address">
+        <button type="button" aria-label="Sign up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>© 2026 XO</span>
+    <span><a href="#">Privacy Policy</a> &amp; <a href="#">Terms of Service</a></span>
+  </div>
+</footer>
+
+<script src="header.js?v=9"></script>
+<script>
+/* Event Schedule: the next 5 events from the legion calendar (header.js loads them as window.xoEvents).
+   Times show in the visitor's own time zone. An event is "Live" for 2 hours from its start. */
+(function () {
+  var box = document.getElementById('ev-list');
+  if (!box || !window.xoEvents) return;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function when(d) {
+    var day = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
+    return day + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  }
+  window.xoEvents.then(function (list) {
+    if (!list) { box.innerHTML = '<div class="ev-empty">Events could not be loaded right now.</div>'; return; }
+    if (!list.length) { box.innerHTML = '<div class="ev-empty">Nothing scheduled right now. Check back soon.</div>'; return; }
+    box.innerHTML = list.slice(0, 5).map(function (e) {
+      return '<div class="ev">' +
+        '<div class="ev-game"><span class="tag">' + esc(e.game) + '</span></div>' +
+        '<div class="ev-info"><h3>' + esc(e.title) + '</h3><p>' + esc(e.content || 'XOXO legion event') + '</p></div>' +
+        '<div class="ev-when">' + (e.live ? '<span class="live"><i></i>Live</span>' : '<time datetime="' + e.start.toISOString() + '">' + esc(when(e.start)) + '</time>') + '</div>' +
+        '<a class="watch" href="/aion2#calendar">Details</a>' +
+      '</div>';
+    }).join('');
+  });
+})();
+</script>
+<script>
+/* Games row: glides to the left at a steady speed, forever.
+   - Never ends: the six cards are copied before and after, and the position wraps
+     around by exactly one set, so the jump can't be seen.
+   - The card passing through the middle is the one in focus; the others shrink and dim
+     smoothly by how far they are from the middle.
+   - Hover pauses it and brings the card under the mouse forward. On phones you can drag it.
+   Nothing is clickable yet. */
+(function () {
+  var row = document.querySelector('.grow'), track = row && row.querySelector('.gtrack');
+  if (!track) return;
+  var SPEED = 0.4;                       /* cards per second; higher = faster */
+  var originals = Array.prototype.slice.call(track.children), n = originals.length;
+  originals.forEach(function (c) { track.appendChild(c.cloneNode(true)); });
+  originals.slice().reverse().forEach(function (c) { track.insertBefore(c.cloneNode(true), track.firstChild); });
+  var cards = Array.prototype.slice.call(track.children);
+  cards.forEach(function (c, i) { if (i < n || i >= 2 * n) c.setAttribute('aria-hidden', 'true'); });
+
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var pos = n + 2;                       /* which card is in the middle (fractional); starts on Overwatch */
+  var paused = false, dragX = null, dragPos = 0, last = 0;
+
+  function step() { return cards[0].offsetWidth * 0.86; }
+  function wrap() { while (pos >= 2 * n) pos -= n; while (pos < n) pos += n; }
+  function render() {
+    var w = cards[0].offsetWidth;
+    track.style.transform = 'translateX(' + (row.clientWidth / 2 - (pos * step() + w / 2)) + 'px)';
+    var near = Math.round(pos);
+    cards.forEach(function (x, i) {
+      x.style.setProperty('--d', Math.abs(i - pos).toFixed(3));
+      x.classList.toggle('on', i === near);
+    });
+  }
+  function frame(t) {
+    var dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+    if (!paused && dragX === null && !document.hidden && !still) { pos += SPEED * dt; wrap(); render(); }
+    requestAnimationFrame(frame);
+  }
+
+  /* hover: stop and focus the card under the mouse (with a soft transition) */
+  cards.forEach(function (c, i) {
+    c.addEventListener('pointerenter', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      paused = true; row.classList.add('hov');
+      cards.forEach(function (x, j) { x.style.setProperty('--d', Math.abs(j - i)); x.classList.toggle('on', j === i); });
+    });
+  });
+  row.addEventListener('pointerleave', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    paused = false; render();
+    setTimeout(function () { row.classList.remove('hov'); }, 600);
+  });
+
+  /* drag on touch screens */
+  row.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') { dragX = e.clientX; dragPos = pos; } });
+  row.addEventListener('pointermove', function (e) {
+    if (dragX === null) return;
+    pos = dragPos - (e.clientX - dragX) / step(); wrap(); render();
+  });
+  function endDrag() { dragX = null; last = 0; }
+  row.addEventListener('pointerup', endDrag);
+  row.addEventListener('pointercancel', endDrag);
+
+  addEventListener('resize', render);
+  render(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
