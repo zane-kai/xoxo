@@ -629,7 +629,8 @@ SITE_TYPES = {".html", ".css", ".js", ".webp", ".png", ".jpg", ".jpeg", ".gif", 
 
 @app.route("/")
 def site_home():
-    return send_from_directory(ROOT, "index.html")
+    # the redesign is the homepage; its pages use links relative to /new/, so the main address forwards there
+    return redirect("/new/")
 
 
 @app.route("/<path:p>")
