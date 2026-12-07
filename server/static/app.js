@@ -1,6 +1,8 @@
 "use strict";
 const $app = document.getElementById("app");
 const state = { me: null, cfg: null, tab: "home", entered: false };
+// once you scroll, the see-through XO header turns solid so the legion pages don't show through it
+addEventListener("scroll", () => document.body.classList.toggle("scrolled", scrollY > 8), { passive: true });
 /* the page you're on lives in the address (/aion2#ludra), so refresh, Back and links to a page all work.
    Plain /aion2 (the GAMES menu link) always opens on the Aion 2 intro first. */
 function readHash() {
@@ -47,7 +49,7 @@ function route() {
   if (!u || !state.entered) return renderLanding();
   if (!u.character) return renderClaim();
   if (!u.member) return renderPending();
-  if (state.tab === "members" && !u.isAdmin) { history.replaceState(null, "", "#home"); state.tab = "home"; }
+  if ((state.tab === "members" || state.tab === "leadership") && !u.isAdmin) { history.replaceState(null, "", "#home"); state.tab = "home"; }
   renderShell();
 }
 
@@ -55,7 +57,6 @@ function route() {
 function renderLanding() {
   const u = state.me;
   const dev = state.cfg.devLogin ? `<div class="devbox">Local test mode &nbsp; <input id="devname" value="admin" aria-label="test user name"> <button class="btn small" id="devgo">Dev login</button><br>Use the name <b>admin</b> for the officer view. This box never appears on the live site.</div>` : "";
-  const side = [4, 3, 2, 1].map((k) => `<img class="tside" style="--k:${k}" src="/new/assets/aion-tilt-side.webp?v=2" alt="">`).join("");
   $app.innerHTML = `<div class="landing">
     <div class="land-copy">
       <span class="eyebrow">${esc(brand())} Legion &middot; ${esc(String(state.cfg.server || "").split(" (")[0])}</span>
@@ -67,14 +68,79 @@ function renderLanding() {
       ${dev}`}
       <div class="land-stats hidden" id="lstats"></div>
     </div>
-    <div class="tiltwrap" aria-hidden="true"><div class="tiltin">${side}<img class="tfront" src="/new/assets/aion-tilt-front.webp?v=2" alt=""></div></div>
+    <div class="land-art" aria-hidden="true"><div class="la-stage"><div class="la-move"><i class="la-eye l"></i><i class="la-eye r"></i></div></div><canvas class="la-embers"></canvas></div>
   </div>`;
-  tiltArt($app.querySelector(".tiltwrap"));
+  landArt($app.querySelector(".land-art"));
   landingStats();
   const en = document.getElementById("enter");
   if (en) en.onclick = () => goTab(state.tab || "home");
   const g = document.getElementById("devgo");
   if (g) g.onclick = () => { location.href = "/auth/dev?next=/aion2&name=" + encodeURIComponent(document.getElementById("devname").value); };
+}
+
+/* The intro art comes alive, kept subtle like the homepage petals:
+   - warm embers rise out of the light burst behind the girl and fade as they climb (a few close ones bigger and blurred)
+   - on computers the picture leans a few pixels toward the mouse
+   (the slow push in and the glowing dragon eyes are CSS). Fewer embers on phones; it all stops when the intro
+   is replaced, the tab is hidden, or the person has turned off motion in their system settings. */
+function landArt(box) {
+  if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const stage = box.querySelector(".la-stage"), cv = box.querySelector(".la-embers");
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    const lean = (e) => {
+      if (!box.isConnected) return removeEventListener("pointermove", lean);
+      stage.style.setProperty("--px", ((e.clientX / innerWidth) - .5) * -16 + "px");
+      stage.style.setProperty("--py", ((e.clientY / innerHeight) - .5) * -10 + "px");
+    };
+    addEventListener("pointermove", lean, { passive: true });
+  }
+  if (!cv || !cv.getContext) return;
+  const ctx = cv.getContext("2d"), COLORS = ["255,176,96", "255,138,120", "255,214,150", "255,120,170"];
+  let W = 0, H = 0, list = [], last = 0, sx = 0, sy = 0, sw = 0, sh = 0;
+  function size() {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const r = stage.getBoundingClientRect(); sx = r.left; sy = r.top; sw = r.width; sh = r.height;
+    const want = W < 700 ? 30 : Math.round(Math.min(72, W / 22));
+    while (list.length < want) list.push(make(true));
+    list.length = want;
+  }
+  function make(midway) {
+    const near = Math.random() < .1;
+    const p = {
+      near, x: sx + sw * (.5 + (Math.random() - .5) * .6), y: sy + sh * (.58 + Math.random() * .2),
+      r: near ? 5 + Math.random() * 3 : 2 + Math.random() * 2.2,
+      vy: -(near ? 44 : 22 + Math.random() * 30), vx: (Math.random() - .5) * 14,
+      sway: Math.random() * 6.28, swaySpeed: .6 + Math.random() * .9,
+      life: 0, span: 7 + Math.random() * 6, peak: near ? .65 : .85 + Math.random() * .15,
+      c: COLORS[(Math.random() * COLORS.length) | 0], tw: Math.random() * 6.28
+    };
+    if (midway) p.life = Math.random() * p.span * .8, p.y += p.vy * p.life;
+    return p;
+  }
+  function frame(t) {
+    if (!cv.isConnected) return;
+    const dt = last ? Math.min(.05, (t - last) / 1000) : 0; last = t;
+    if (!document.hidden) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+      list.forEach((p, i) => {
+        p.life += dt; p.sway += p.swaySpeed * dt; p.tw += dt * 5;
+        p.y += p.vy * dt; p.x += (p.vx + Math.sin(p.sway) * 12) * dt;
+        const k = p.life / p.span;
+        if (k >= 1 || p.y < -20) { list[i] = make(false); return; }
+        const a = p.peak * Math.min(1, p.life / 1.2) * (1 - k) * (.75 + .25 * Math.sin(p.tw));   /* fade in, twinkle, fade out as it climbs */
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * (p.near ? 3 : 4));
+        g.addColorStop(0, "rgba(255,246,230," + a + ")"); g.addColorStop(.18, "rgba(" + p.c + "," + a + ")"); g.addColorStop(.4, "rgba(" + p.c + "," + a * .45 + ")"); g.addColorStop(1, "rgba(" + p.c + ",0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (p.near ? 3 : 4), 0, 6.283); ctx.fill();
+        if (!p.near) { ctx.fillStyle = "rgba(255,250,240," + a + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * .45, 0, 6.283); ctx.fill(); }   /* a crisp bright centre */
+      });
+      ctx.globalCompositeOperation = "source-over";
+    } else last = 0;
+    requestAnimationFrame(frame);
+  }
+  addEventListener("resize", () => { if (cv.isConnected) size(); });
+  size(); requestAnimationFrame(frame);
 }
 
 /* the live strip on the intro (member count, Ludra raids, next event) and the Join our Discord link */
@@ -134,6 +200,31 @@ function tiltArt(wrap) {
 const num = (n) => (n == null ? "?" : Number(n).toLocaleString());
 // gold for Top 10, hot purple for the Best Look top 3 (gold wins if someone is both)
 const nameCls = (x) => (x.top10 ? "gname" : x.bestLook ? "gname2" : "");
+// the three showcase effects: the legion's owner (leader), the Hall of Fame (Top 10) and Best Dressed (Best Look winners)
+const fxOf = (c) => (c.role === "leader" ? "owner" : c.top10 ? "hall" : c.bestLook ? "dressed" : "");
+const fxLayer = (fx) => {
+  let s = fx === "owner" ? 7 : fx === "hall" ? 3 : 13;
+  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  let out = "";
+  if (fx === "owner") {   // embers that rise up the left and right edges of the card (never across the words)
+    for (let i = 0; i < 10; i++) { const left = i % 2 === 0, x = left ? -3 + rnd() * 7 : 96 + rnd() * 7;
+      out += `<i style="--x:${x.toFixed(1)}%;--b:${(rnd() * 40).toFixed(0)}%;--s:${(2.5 + rnd() * 2.5).toFixed(1)}px;--h:${(90 + rnd() * 120).toFixed(0)}px;--dx:${((left ? -1 : 1) * rnd() * 14).toFixed(0)}px;--d:${(2.6 + rnd() * 2.2).toFixed(2)}s;--dl:-${(rnd() * 4).toFixed(2)}s"></i>`; }
+  } else {                // little star glints that blink on and off
+    const n = fx === "hall" ? 6 : 10;
+    for (let i = 0; i < n; i++) out += `<i style="--x:${(4 + rnd() * 92).toFixed(1)}%;--y:${(4 + rnd() * 60).toFixed(1)}%;--s:${(8 + rnd() * 10).toFixed(0)}px;--d:${(2.2 + rnd() * 2).toFixed(2)}s;--dl:-${(rnd() * 4).toFixed(2)}s"></i>`;
+  }
+  return `<span class="fxl" aria-hidden="true">${out}</span>`;
+};
+// the owner (legion leader): a demon look. A dark metal frame with red neon (corner brackets, side chevrons, a winged crest
+// with a glowing gem at the bottom, a horned mask on top), black and red smoke around the card, and a shadow demon with burning
+// eyes that fades in over the picture every few seconds.
+// the owner frame: the user's own fan-art border (rails, blades, guards, bottom bar and emblem), cut out of their image as-is.
+// OWN_GLOW sits inside the card under the text: a warm glow and thin rays of light like the art.
+// the rails run the whole height of the card: a cap and a repeating piece cut from the same image (leader-rail-*.png)
+const OWN_FRAME = '<span class="own-up l" aria-hidden="true"></span><span class="own-up r" aria-hidden="true"></span><img class="own-img" src="/aion2/static/leader-frame.png?v=1" alt="" aria-hidden="true" draggable="false">';
+const OWN_GLOW = '<span class="own-glow" aria-hidden="true"><svg viewBox="0 0 200 100" preserveAspectRatio="none"><g stroke="#ff9a3a" stroke-width=".5" fill="none">'
+  + '<path d="M100 100 6 30M100 100 40 8M100 100 160 8M100 100 194 30M100 100 0 70M100 100 200 66"/></g>'
+  + '<g fill="#ff3a2a"><path d="M40 60 43 57 44 61Z"/><path d="M158 52 161 49 162 54Z"/><path d="M70 80 72 77 74 80Z"/><path d="M136 78 139 75 140 79Z"/></g></svg></span>';
 // small tags in the top right of a card; they stack downward when someone has more than one
 const CM_LABEL = { pvp: "PvP Class Master", pve: "PvE Class Master" };
 const badgesHtml = (c) => [c.role && [c.role, c.role === "leader" ? "Leader" : "Officer"], c.top10 && ["", "Top 10"], c.bestLook && ["lav", "Best Look"], ...(c.classMaster || []).map((k) => [k, CM_LABEL[k]])]
@@ -171,14 +262,14 @@ const orbitHtml = (front) => {
     <g transform="translate(50 75)">${ring(-17, false, 0)}${ring(17, true, -2.5)}</g></svg>`;
 };
 function cardHtml(c, o = {}) {
-  const card = `<div class="cc ${c.top10 ? "gold" : c.bestLook ? "lav" : ""} ${c.role && !o.mini ? "role-" + c.role : ""} ${o.big ? "big" : ""} ${o.mini ? "mini" : ""} ${o.me ? "me" : ""} ${o.rank === 1 ? "top1" : ""}">
-    <div class="pic">${o.rank ? `<span class="rank">#${o.rank}</span>` : ""}${badgesHtml(c)}${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ""}</div>
+  const fx = "";   // card effects are off for now (core features first)
+  const card = `<div class="cc ${fx ? "fx-" + fx : c.top10 ? "gold" : c.bestLook ? "lav" : ""} ${o.big ? "big" : ""} ${o.mini ? "mini" : ""} ${o.me ? "me" : ""} ${o.rank === 1 ? "top1" : ""} ${o.gear && c.cid ? "gearable" : ""}"${o.gear && c.cid ? ` data-cid="${esc(c.cid)}" tabindex="0" title="See ${esc(c.name)}'s gear and skins"` : ""}>
+    <div class="pic">${fx ? '<span class="fx-sheen" aria-hidden="true"></span>' : ""}${o.rank ? `<span class="rank">#${o.rank}</span>` : ""}${badgesHtml(c)}${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ""}</div>
     <div class="body"><h3 class="${nameCls(c)}">${c.profile ? `<a class="plink" href="/u/${encodeURIComponent(c.profile)}" title="See ${esc(c.name)}'s profile">${esc(c.name)}</a>` : esc(c.name)}</h3><div class="cls">${esc(c.className)} &middot; Level ${esc(c.level)}${c.alt ? " &middot; Alt" : ""}${c.alliance ? " &middot; Alliance" : ""}${c.discord ? " &middot; " + esc(c.discord) : ""}</div>
     ${o.oneline ? `<div class="stats one"><span class="gs"><b>${num(c.itemLevel)}</b> GS</span><span class="dot">&middot;</span><span class="cpw"><b>${num(c.combatPower)}</b> CP</span></div>` : ""}<div class="stats ${o.oneline ? "hide" : ""}">${o.cp ? `<div class="stat"><b>${num(c.combatPower)}</b><span>Battle power</span></div><div class="stat"><b>${num(c.itemLevel)}</b><span>Gear score</span></div>` : `<div class="stat"><b>${num(c.itemLevel)}</b><span>Gear score</span></div><div class="stat"><b>${num(c.combatPower)}</b><span>Battle power</span></div>`}</div>
-    <div class="legion">${c.legion ? esc(c.legion) : "No legion"}</div>${o.toggle && c.id ? `<button class="t10btn" type="button" data-t10="${esc(c.id)}">${c.top10 ? "Remove Top 10" : "Mark Top 10"}</button>` : ""}${o.move && c.id ? `<div class="ordctl"><button class="t10btn" type="button" data-mv="-1" data-id="${esc(c.id)}" ${o.first ? "disabled" : ""} aria-label="Move earlier">&larr; Earlier</button><button class="t10btn" type="button" data-mv="1" data-id="${esc(c.id)}" ${o.last ? "disabled" : ""} aria-label="Move later">Later &rarr;</button></div>` : ""}</div></div>`;
-  if (!c.role || o.mini) return card;
-  const lead = c.role === "leader";
-  return `<div class="auraw ${c.role} ${o.big ? "big" : ""}">${auraHtml(c.role)}${lead ? orbitHtml(false) : ""}${card}${lead ? orbitHtml(true) : ""}</div>`;
+    <div class="legion">${c.legion ? esc(c.legion) : "No legion"}${o.fresh ? `<span class="fresh ${o.fresh.old ? "old" : ""}">${o.fresh.text === "Never" ? "Never updated" : "Updated " + esc(o.fresh.text)}</span>` : ""}</div>${o.gear && c.cid ? '<span class="gearhint">Gear and skins &rarr;</span>' : ""}${o.toggle && c.id ? `<button class="t10btn" type="button" data-t10="${esc(c.id)}">${c.top10 ? "Remove Top 10" : "Mark Top 10"}</button>` : ""}${o.move && c.id ? `<div class="ordctl"><button class="t10btn" type="button" data-mv="-1" data-id="${esc(c.id)}" ${o.first ? "disabled" : ""} aria-label="Move earlier">&larr; Earlier</button><button class="t10btn" type="button" data-mv="1" data-id="${esc(c.id)}" ${o.last ? "disabled" : ""} aria-label="Move later">Later &rarr;</button></div>` : ""}</div></div>`;
+  if (o.mini) return card;
+  return card;
 }
 
 /* ------------------------------------------------------------ claim main */
@@ -238,25 +329,32 @@ function renderPending() {
 async function signOut() { await api("/auth/logout", { method: "POST", body: {} }); state.me = null; location.href = "/aion2"; }
 
 /* ------------------------------------------------------------ shell */
-const TABS = [["home", "Home"], ["calendar", "Calendar"], ["roster", "Roster"], ["ludra", "Ludra"], ["siege", "Siege"], ["masters", "Class masters"]];
+const TABS = [["home", "Home"], ["calendar", "Calendar"], ["roster", "Roster"], ["ludra", "Ludra"], ["siege", "Siege"]];
 const OTHER_TABS = [["profile", "My character"]];
 const EVENT_TABS = [["looks", "Best Look"], ["vacation", "Vacations"]];
-const ADMIN_TABS = [["members", "Members"]];
+const ADMIN_TABS = [["leadership", "Overview"], ["members", "Members"]];
+// the bar shows a few groups; a group with more than one page gets a small switch at the top of the page
+const GROUPS = [["home", "Home", ["home"]], ["calendar", "Calendar", ["calendar"]], ["raids", "Raids", ["ludra"]], ["siege", "Siege", ["siege"]],
+  ["roster", "Roster", ["roster"]], ["looks", "Best Look", ["looks"]], ["me", "Me", ["profile", "vacation"]]];
+const ADMIN_GROUPS = [["leadership", "Leadership", ["leadership", "members"]]];
+const TAB_NAME = Object.fromEntries([...TABS, ...OTHER_TABS, ...EVENT_TABS, ...ADMIN_TABS]);
 const TAB_KEYS = () => [...TABS, ...OTHER_TABS, ...EVENT_TABS, ...ADMIN_TABS].map((t) => t[0]);
 function renderShell() {
   const u = state.me;
-  const tab = ([k, l]) => `<button type="button" class="ltab ${state.tab === k ? "on" : ""}" data-t="${k}"${state.tab === k ? ' aria-current="page"' : ""}>${esc(l)}${k === "members" && state.waiting ? `<span class="n">${state.waiting > 9 ? "9+" : state.waiting}</span>` : ""}</button>`;
+  const tab = ([k, l, subs]) => { const on = subs.includes(state.tab); return `<button type="button" class="ltab ${on ? "on" : ""}" data-t="${subs[0]}"${on ? ' aria-current="page"' : ""}>${esc(l)}${k === "leadership" && state.waiting ? `<span class="n">${state.waiting > 9 ? "9+" : state.waiting}</span>` : ""}</button>`; };
+  const grp = [...GROUPS, ...(u.isAdmin ? ADMIN_GROUPS : [])].find((g) => g[2].includes(state.tab));
+  const subs = grp && grp[2].length > 1 ? `<div class="lsubs" role="tablist">${grp[2].map((k) => `<button type="button" class="lsub ${state.tab === k ? "on" : ""}" data-t="${k}"${state.tab === k ? ' aria-current="page"' : ""}>${esc(TAB_NAME[k])}</button>`).join("")}</div>` : "";
   // the legion bar: one row under the site header on every legion page (it replaced the left sidebar)
   $app.innerHTML = `<nav class="lbar" aria-label="Legion pages"><div class="lbar-in">
       <a class="lmark" href="#home"><b>Aion 2</b><span>${esc(brand())} Legion &middot; ${esc(String(state.cfg.server || "").split(" (")[0])}</span></a>
-      <div class="ltabs">${[...TABS, ...EVENT_TABS].map(tab).join("")}<span class="lsep" aria-hidden="true"></span>${OTHER_TABS.map(tab).join("")}${u.isAdmin ? ADMIN_TABS.map(tab).join("") : ""}</div>
-    </div></nav>
+      <div class="ltabs">${GROUPS.map(tab).join("")}${u.isAdmin ? `<span class="lsep" aria-hidden="true"></span>${ADMIN_GROUPS.map(tab).join("")}` : ""}</div>
+    </div></nav>${subs}
     <main class="main lmain" id="main"></main>`;
-  $app.querySelectorAll(".ltab").forEach((b) => (b.onclick = () => goTab(b.dataset.t)));
+  $app.querySelectorAll(".ltab,.lsub").forEach((b) => (b.onclick = () => goTab(b.dataset.t)));
   // phones: the tabs are one swipeable row; keep the current one in view
   const row = $app.querySelector(".ltabs"), cur = $app.querySelector(".ltab.on");
   if (row && cur && row.scrollWidth > row.clientWidth) row.scrollLeft = cur.offsetLeft - (row.clientWidth - cur.offsetWidth) / 2;
-  const v = { home: viewHome, calendar: viewCalendar, roster: viewRoster, alliance: (e) => viewRoster(e, true), masters: viewMasters, schedule: viewSchedule, siege: viewSiege, ludra: viewLudra, availability: viewAvailability, needs: viewNeeds, vacation: viewVacation, profile: viewProfile, looks: viewLooks, members: viewMembers }[state.tab];
+  const v = { home: viewHome, calendar: viewCalendar, roster: viewRoster, alliance: (e) => viewRoster(e, true), schedule: viewSchedule, siege: viewSiege, ludra: viewLudra, availability: viewAvailability, needs: viewNeeds, vacation: viewVacation, profile: viewProfile, looks: viewLooks, members: viewMembers, leadership: viewLeadership }[state.tab];
   v(document.getElementById("main"));
   if (u.isAdmin && state.waiting === undefined) officerCount();
 }
@@ -264,7 +362,7 @@ function renderShell() {
 async function officerCount() {
   const r = await api("/api/session");
   state.waiting = (r.ok && r.data.user && r.data.user.waiting) || 0;
-  const m = $app.querySelector('.ltab[data-t="members"]');
+  const m = $app.querySelector('.ltab[data-t="leadership"]');
   if (m && state.waiting) m.insertAdjacentHTML("beforeend", `<span class="n">${state.waiting > 9 ? "9+" : state.waiting}</span>`);
 }
 
@@ -458,50 +556,114 @@ async function viewMasters(el) {
 async function viewRoster(el, alliance = false) {
   const path = alliance ? "/api/alliance-roster" : "/api/roster", admin = state.me.isAdmin;
   let data = (await api(path)).data;
-  const classes = [...new Set((data.roster || []).map((c) => c.className))].sort();
-  let cls = "", q = "";
-  el.innerHTML = `<h2>${alliance ? "Alliance Roster" : "Legion Roster"}</h2><div class="sub">Leadership comes first, then the officers in the order the officers set, then ${alliance ? brand() + " members and alliance members together" : "every approved member"} ordered by gear score (item level), highest first. Anyone on the Top 10 leaderboard in any category gets a gold border and a gold name. DM Kai to show when you reach the Top 10 leaderboard in any category.</div>
-    <div id="lp"></div>
-    <div class="row" style="margin-bottom:18px"><select id="fc" style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text)"><option value="">All classes</option>${classes.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
-      <input type="text" id="fq" placeholder="Search name" style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text)"><span class="muted" id="cnt"></span></div>
+  const STALE = 14 * 86400;   // characters not refreshed in two weeks get flagged for officers
+  let cls = "", q = "", sort = "gs", view = localStorage.getItem("rosterView") === "list" ? "list" : "cards", busy = false;
+  el.innerHTML = `<div class="lr-phead"><div><h2>${alliance ? "Alliance Roster" : "Legion Roster"}</h2>
+      <div class="sub">Leader and officers first, then everyone by gear score. Click anyone to see their gear and skins.</div></div></div>
+    <div id="rmix"></div>
+    <div class="rs-bar">
+      <div class="rs-cls" id="rcls" role="group" aria-label="Filter by class"></div>
+      <div class="rs-tools">
+        <input type="search" id="fq" class="rs-q" placeholder="Search name${admin ? " or Discord" : ""}" aria-label="Search">
+        <select id="fs" class="rs-sel" aria-label="Sort"><option value="gs">Gear score</option><option value="cp">Battle power</option><option value="name">Name</option></select>
+        <div class="rs-view" role="group" aria-label="View"><button type="button" data-view="cards">Cards</button><button type="button" data-view="list">List</button></div>
+        <button type="button" class="btn small" id="rme">Find me</button>
+      </div>
+    </div>
+    ${admin ? '<div class="rs-off"><span class="lr-lbl">Officers</span><span class="muted" id="rstale"></span><button type="button" class="btn small" id="rref">Refresh everyone</button><span class="muted" id="rrefs"></span></div>' : ""}
     <div id="rg"></div>`;
-  // the leader is chosen by an officer while there is none; after that only the leader can pass leadership on
-  const drawLead = () => {
-    const L = data.leadership || {}, box = el.querySelector("#lp");
-    if (!(L.canSelect || L.canPass)) { box.innerHTML = ""; return; }
-    box.innerHTML = `<div class="panel leadbar"><div><b>${L.canPass ? "You are the leader" : "No leader chosen yet"}</b><div class="muted">${L.canPass ? "Only you can pass leadership. Other officers cannot change it." : "Choose the leader from the officers. Once someone is chosen, only they can pass leadership on."}</div></div>
-      <select id="ls" class="runsel" aria-label="Officer"><option value="">Choose an officer</option>${(L.officers || []).map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join("")}</select>
-      <button class="btn primary" id="lb" type="button">${L.canPass ? "Pass leadership" : "Set leader"}</button></div>`;
-    box.querySelector("#lb").onclick = async () => {
-      const s = box.querySelector("#ls"); if (!s.value) { toast("Choose an officer first"); return; }
-      const nm = s.options[s.selectedIndex].textContent;
-      if (!confirm(L.canPass ? `Pass leadership to ${nm}? After this only ${nm} can pass it on.` : `Make ${nm} the leader? After this only ${nm} can pass leadership on.`)) return;
-      const r = await api("/api/leader", { method: "POST", body: { id: s.value } });
-      if (!r.ok) { toast(r.data.error || "Could not change the leader"); return; }
-      toast(`${nm} is the leader`); await reload();
-    };
+
+  const roleOf = (c) => classRole(c);
+  const fresh = (c) => (c.refreshedAt ? ago(c.refreshedAt) : "Never");
+  const stale = (c) => !c.refreshedAt || Date.now() / 1000 - c.refreshedAt > STALE;
+  const cmp = {
+    gs: (a, b) => (b.itemLevel || 0) - (a.itemLevel || 0) || (a.name || "").localeCompare(b.name || ""),
+    cp: (a, b) => (b.combatPower || 0) - (a.combatPower || 0) || (a.name || "").localeCompare(b.name || ""),
+    name: (a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }),
   };
+
+  // the class mix: how many tanks, healers and DPS (mains only), and the average gear score
+  const drawMix = () => {
+    const mains = (data.roster || []).filter((c) => !c.alt);
+    const n = (r) => mains.filter((c) => roleOf(c) === r).length;
+    const avg = mains.length ? Math.round(mains.reduce((t, c) => t + (c.itemLevel || 0), 0) / mains.length) : 0;
+    const alts = (data.roster || []).length - mains.length;
+    el.querySelector("#rmix").innerHTML = `<div class="rs-mix">
+      <div><b>${mains.length}</b><span>Members${alts ? ` &middot; +${alts} alt${alts === 1 ? "" : "s"}` : ""}</span></div>
+      <div class="tank"><b>${n("tank")}</b><span>Tanks</span></div>
+      <div class="heal"><b>${n("heal")}</b><span>Healers</span></div>
+      <div class="dps"><b>${n("dps")}</b><span>DPS</span></div>
+      <div><b>${avg.toLocaleString()}</b><span>Average gear score</span></div></div>`;
+  };
+  const drawClasses = () => {
+    const all = data.roster || [], names = [...new Set(all.map((c) => c.className).filter(Boolean))].sort();
+    const chip = (v, label, count, col) => `<button type="button" class="rs-chip ${cls === v ? "on" : ""}" data-cls="${esc(v)}" ${col ? `style="--c:${col}"` : ""}>${label}<small>${count}</small></button>`;
+    el.querySelector("#rcls").innerHTML = chip("", "All", all.length) + names.map((c) => chip(c, esc(c), all.filter((x) => x.className === c).length, (CLS[c] || [0, "#999"])[1])).join("");
+  };
+
   const draw = () => {
     const everyone = data.roster || [];
-    const members = everyone.filter((c) => !c.role), rankOf = new Map(members.map((c, i) => [c, i + 1]));   // ranks count the gear score list only
-    const ok = (c) => (!cls || c.className === cls) && (!q || c.name.toLowerCase().includes(q));
+    const byGs = everyone.filter((c) => !c.role).sort(cmp.gs), rankOf = new Map(byGs.map((c, i) => [c, i + 1]));   // ranks always follow gear score
+    const ok = (c) => (!cls || c.className === cls) && (!q || (c.name || "").toLowerCase().includes(q) || (c.discord || "").toLowerCase().includes(q));
     const officersAll = everyone.filter((c) => c.role === "officer");
-    const leaders = everyone.filter((c) => c.role === "leader" && ok(c)), officers = officersAll.filter(ok), rest = members.filter(ok);
-    const rows = [...leaders, ...officers, ...rest], canMove = admin && !cls && !q;
-    const alts = rows.filter((c) => c.alt).length, mains = rows.length - alts;
-    const avg = rows.length ? Math.round(rows.reduce((t, c) => t + (c.itemLevel || 0), 0) / rows.length) : 0;
-    el.querySelector("#cnt").textContent = `${mains} member${mains === 1 ? "" : "s"}${alts ? ` + ${alts} alt${alts === 1 ? "" : "s"}` : ""} · average gear score ${avg.toLocaleString()}`;
+    const leaders = everyone.filter((c) => c.role === "leader" && ok(c)), officers = officersAll.filter(ok);
+    const rest = everyone.filter((c) => !c.role && ok(c)).sort(cmp[sort]);
+    if (admin) { const s = everyone.filter(stale).length; el.querySelector("#rstale").textContent = s ? `${s} not updated in 2 weeks` : "Everyone updated in the last 2 weeks"; }
+    el.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
+    const total = leaders.length + officers.length + rest.length;
+    if (!total) { el.querySelector("#rg").innerHTML = '<div class="muted rs-none">Nobody matches. Try another class or name.</div>'; return; }
+
+    if (view === "list") {
+      const row = (c, rank) => `<tr class="${c.me ? "me" : ""} ${c.top10 ? "t10" : c.bestLook ? "bl" : ""}" ${c.cid ? `data-cid="${esc(c.cid)}" tabindex="0"` : ""}>
+        <td class="rk">${rank ? "#" + rank : c.role === "leader" ? "Lead" : c.role === "officer" ? "Officer" : ""}</td>
+        <td class="nm"><span class="lr-pfp" style="--c:${(CLS[c.className] || [0, "#999"])[1]}">${esc((c.name || "?").charAt(0).toUpperCase())}${c.image ? `<img src="${esc(c.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>
+          <span><b class="${nameCls(c)}">${c.profile ? `<a class="plink" href="/u/${encodeURIComponent(c.profile)}">${esc(c.name)}</a>` : esc(c.name)}</b>${c.alt ? '<small>Alt</small>' : c.alliance ? '<small>Alliance</small>' : ""}</span></td>
+        <td class="cl"><i style="--c:${(CLS[c.className] || [0, "#999"])[1]}"></i>${esc(c.className || "")}</td>
+        <td class="n">${num(c.itemLevel)}</td><td class="n">${num(c.combatPower)}</td>
+        ${admin ? `<td class="dc">${esc(c.discord || "")}</td><td class="up ${stale(c) ? "old" : ""}">${esc(fresh(c))}</td>` : ""}</tr>`;
+      const head = (k, label) => `<th class="n"><button type="button" data-sort="${k}" class="${sort === k ? "on" : ""}">${label}${sort === k ? " &darr;" : ""}</button></th>`;
+      const grp = (title, list, rk) => (list.length ? `<tr class="grp"><td colspan="${admin ? 7 : 5}">${title} <span>${list.length}</span></td></tr>` + list.map((c) => row(c, rk ? rankOf.get(c) : 0)).join("") : "");
+      el.querySelector("#rg").innerHTML = `<div class="rs-wrap"><table class="rs-table"><thead><tr><th>#</th><th><button type="button" data-sort="name" class="${sort === "name" ? "on" : ""}">Name${sort === "name" ? " &darr;" : ""}</button></th><th>Class</th>${head("gs", "Gear score")}${head("cp", "Battle power")}${admin ? "<th>Discord</th><th>Updated</th>" : ""}</tr></thead>
+        <tbody>${grp("Leader", leaders)}${grp("Officers", officers)}${grp(alliance ? "Members and alliance" : "Members", rest, true)}</tbody></table></div>`;
+      return;
+    }
+    const card = (c, o) => cardHtml(c, Object.assign({ me: c.me, gear: true, fresh: admin ? { text: fresh(c), old: stale(c) } : null }, o));
     const sec = (title, cards, cls2) => (cards.length ? `<h3 class="sec rolesec ${cls2}">${title}<span class="muted">${cards.length}</span></h3><div class="roster ${cls2 ? "rolegrid" : ""}">${cards.join("")}</div>` : "");
-    el.querySelector("#rg").innerHTML = rows.length
-      ? sec("Leader", leaders.map((c) => cardHtml(c, { me: c.me, toggle: admin })), "leader")
-        + sec("Officers", officers.map((c) => { const i = officersAll.indexOf(c); return cardHtml(c, { me: c.me, toggle: admin, move: canMove, first: i === 0, last: i === officersAll.length - 1 }); }), "officer")
-        + sec(alliance ? "Members and alliance" : "Members", rest.map((c) => cardHtml(c, { rank: rankOf.get(c), me: c.me, toggle: admin })), "")
-      : '<div class="muted">No members match.</div>';
+    el.querySelector("#rg").innerHTML = sec("Leader", leaders.map((c) => card(c, {})), "leader")
+      + sec("Officers", officers.map((c) => card(c, {})), "officer")
+      + sec(alliance ? "Members and alliance" : "Members", rest.map((c) => card(c, { rank: rankOf.get(c) })), "");
   };
-  const reload = async () => { const r = await api(path); if (r.ok) data = r.data; drawLead(); draw(); };
-  el.querySelector("#fc").onchange = (e) => { cls = e.target.value; draw(); };
+  const reload = async () => { const r = await api(path); if (r.ok) data = r.data; drawMix(); drawClasses(); draw(); };
+
+  el.querySelector("#rcls").onclick = (e) => { const b = e.target.closest("[data-cls]"); if (!b) return; cls = b.dataset.cls; drawClasses(); draw(); };
   el.querySelector("#fq").oninput = (e) => { q = e.target.value.trim().toLowerCase(); draw(); };
+  el.querySelector("#fs").onchange = (e) => { sort = e.target.value; draw(); };
+  el.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => { view = b.dataset.view; localStorage.setItem("rosterView", view); draw(); }));
+  el.querySelector("#rme").onclick = () => {
+    let me = el.querySelector("#rg .me");
+    if (!me) { cls = ""; q = ""; el.querySelector("#fq").value = ""; drawClasses(); draw(); me = el.querySelector("#rg .me"); }
+    if (!me) return toast("You're not on this roster yet.");
+    me.scrollIntoView({ behavior: "smooth", block: "center" });
+    me.classList.remove("found"); void me.offsetWidth; me.classList.add("found");
+  };
+  if (admin) el.querySelector("#rref").onclick = async (ev) => {
+    const btn = ev.currentTarget, note = el.querySelector("#rrefs");
+    if (busy) return; busy = true; btn.disabled = true;
+    let since, total; const skip = [];
+    for (;;) {
+      const r = await api("/api/admin/legion-check", { method: "POST", body: { since, total, skip } });
+      if (!r.ok) { toast(r.data.error || "The refresh stopped"); break; }
+      since = r.data.since; total = r.data.total; skip.push(...r.data.failed);
+      note.textContent = `Updated ${Math.max(0, total - r.data.left)} of ${total}...`;
+      if (r.data.left <= 0) break;
+    }
+    note.textContent = "";
+    toast(skip.length ? `Done. ${skip.length} could not be updated.` : "Everyone is up to date.");
+    busy = false; btn.disabled = false; await reload();
+  };
   el.querySelector("#rg").onclick = async (e) => {
+    const srt = e.target.closest("[data-sort]");
+    if (srt) { sort = srt.dataset.sort; el.querySelector("#fs").value = sort; return draw(); }
     const mv = e.target.closest("[data-mv]");
     if (mv) {
       mv.disabled = true;
@@ -509,13 +671,78 @@ async function viewRoster(el, alliance = false) {
       if (!r.ok) toast(r.data.error || "Could not move them");
       await reload(); return;
     }
-    const b = e.target.closest("[data-t10]"); if (!b) return;
-    const m = (data.roster || []).find((x) => x.id === b.dataset.t10); if (!m) return;
-    b.disabled = true;
-    const r = await api(`/api/admin/members/${encodeURIComponent(m.id)}/${m.top10 ? "untop10" : "top10"}`, { method: "POST", body: {} });
-    if (r.ok) { m.top10 = !m.top10; toast(m.top10 ? `${m.name} marked Top 10` : `${m.name} is no longer Top 10`); draw(); } else { toast(r.data.error || "Could not change"); b.disabled = false; }
+    const b = e.target.closest("[data-t10]");
+    if (b) {
+      const m = (data.roster || []).find((x) => x.id === b.dataset.t10); if (!m) return;
+      b.disabled = true;
+      const r = await api(`/api/admin/members/${encodeURIComponent(m.id)}/${m.top10 ? "untop10" : "top10"}`, { method: "POST", body: {} });
+      if (r.ok) { m.top10 = !m.top10; toast(m.top10 ? `${m.name} marked Top 10` : `${m.name} is no longer Top 10`); draw(); } else { toast(r.data.error || "Could not change"); b.disabled = false; }
+      return;
+    }
+    if (e.target.closest("a")) return;   // the name still opens their profile
+    const who = e.target.closest("[data-cid]");
+    if (who) openGear((data.roster || []).find((x) => x.cid === who.dataset.cid));
   };
-  drawLead(); draw();
+  el.querySelector("#rg").onkeydown = (e) => { if (e.key === "Enter" && e.target.matches("[data-cid]")) e.target.click(); };
+  drawMix(); drawClasses(); draw();
+}
+
+/* ------------------------------------------------------------ gear and skins: what a roster character has on, from Aion 2 */
+const GRADE = { Common: "#a8a8a8", Rare: "#5fd17a", Legend: "#5aa2ff", Unique: "#e8b84a", Epic: "#ff7a3c", Special: "#3fd0c9", Mythic: "#ff4a5a" };
+const slotName = (s) => String(s || "").replace(/\d+$/, "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (x) => x.toUpperCase()).replace(/ (\w)/g, (x) => x.toLowerCase());
+const GEAR_SETS = [["Weapons and armor", [1, 2, 3, 4, 5, 6, 7, 8, 19]], ["Accessories", [10, 11, 12, 13, 14, 15, 16, 17, 22]], ["Runes and arcana", [23, 24, 41, 42, 43, 44, 45]]];
+function gearTile(x, extra) {
+  if (!x) return "";
+  const col = GRADE[x.grade] || "#888";
+  return `<div class="gp-it" style="--g:${col}" title="${esc(x.name)}${x.grade ? " · " + esc(x.grade) : ""}">
+    <span class="gp-ic">${x.icon ? `<img src="${esc(x.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}${x.enchant ? `<em>+${x.enchant}</em>` : ""}</span>
+    <span class="gp-tx"><b>${esc(x.name)}</b><small>${esc(extra || slotName(x.slot))}${x.grade ? ` &middot; <i>${esc(x.grade)}</i>` : ""}${x.exceed ? ` &middot; Exceed ${x.exceed}` : ""}</small></span></div>`;
+}
+async function openGear(c) {
+  if (!c || !c.cid) return;
+  document.querySelector(".gp-back")?.remove();
+  const back = document.createElement("div");
+  back.className = "gp-back";
+  const col = (CLS[c.className] || [0, "#999"])[1];
+  back.innerHTML = `<aside class="gp" role="dialog" aria-modal="true" aria-label="${esc(c.name)}'s gear and skins">
+    <header class="gp-h" style="--c:${col}"><span class="lr-pfp">${esc((c.name || "?").charAt(0).toUpperCase())}${c.image ? `<img src="${esc(c.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>
+      <div><h3>${esc(c.name)}</h3><small>${esc(c.className || "")} &middot; Level ${esc(c.level)} &middot; ${num(c.itemLevel)} GS &middot; ${num(c.combatPower)} CP</small></div>
+      <button type="button" class="gp-x" aria-label="Close">&times;</button></header>
+    <div class="gp-tabs" role="tablist"><button type="button" class="on" data-tab="gear">Gear</button><button type="button" data-tab="skins">Skins</button></div>
+    <div class="gp-body"><div class="muted gp-wait">Loading from Aion 2...</div></div>
+    ${c.profile ? `<footer class="gp-f"><a class="btn small" href="/u/${encodeURIComponent(c.profile)}">See ${esc(c.name)}'s profile</a></footer>` : ""}</aside>`;
+  document.body.appendChild(back);
+  document.body.classList.add("gp-open");
+  const close = () => { back.remove(); document.body.classList.remove("gp-open"); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  back.querySelector(".gp-x").focus();
+  let g = null, tab = "gear";
+  const body = back.querySelector(".gp-body");
+  const draw = () => {
+    back.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+    if (!g) return;
+    if (tab === "gear") {
+      const used = new Set();
+      const sets = GEAR_SETS.map(([title, pos]) => { const items = g.gear.filter((x) => pos.includes(x.pos)); items.forEach((x) => used.add(x)); return [title, items]; });
+      const other = g.gear.filter((x) => !used.has(x));
+      if (other.length) sets[1][1].push(...other);
+      const pw = [g.wing && gearTile(g.wing, "Wings"), g.pet && gearTile(g.pet, g.pet.level ? `Pet · Level ${g.pet.level}` : "Pet")].filter(Boolean);
+      body.innerHTML = (g.gear.length ? sets.filter(([, it]) => it.length).map(([t, it]) => `<h4>${t}</h4><div class="gp-grid">${it.map((x) => gearTile(x)).join("")}</div>`).join("") : '<div class="muted">Nothing equipped.</div>')
+        + (pw.length ? `<h4>Wings and pet</h4><div class="gp-grid">${pw.join("")}</div>` : "");
+    } else {
+      const items = [...g.skins.map((x) => gearTile(x)), g.wingSkin && gearTile(g.wingSkin, "Wing skin")].filter(Boolean);
+      body.innerHTML = items.length ? `<h4>Wearing</h4><div class="gp-grid">${items.join("")}</div>` : '<div class="muted">No skins on right now.</div>';
+    }
+  };
+  back.onclick = (e) => {
+    if (e.target === back || e.target.closest(".gp-x")) return close();
+    const t = e.target.closest("[data-tab]"); if (t) { tab = t.dataset.tab; draw(); }
+  };
+  const r = await api(`/api/gear?cid=${encodeURIComponent(c.cid)}`);
+  if (!back.isConnected) return;
+  if (!r.ok) { body.innerHTML = `<div class="muted">${esc(r.data.error || "Could not load their gear. Try again.")}</div>`; return; }
+  g = r.data; draw();
 }
 
 /* ------------------------------------------------------------ time zones */
@@ -534,7 +761,18 @@ function ptDate(dateStr, h, min = 0) {
 const zoneTime = (date, zone, mins, abbr) => date.toLocaleTimeString("en-US", { timeZone: zone, hour: "numeric", minute: mins ? "2-digit" : undefined, timeZoneName: abbr ? "short" : undefined });
 const zoneDay = (date, zone) => date.toLocaleDateString("en-CA", { timeZone: zone });
 const zoneAbbr = (date, zone) => (date.toLocaleTimeString("en-US", { timeZone: zone, timeZoneName: "short" }).split(" ").pop());
-const evTimes = (day, time) => { const [h, m] = time.split(":").map(Number), d = ptDate(day, h, m); return `${zoneTime(d, "America/Los_Angeles", true, true)} / ${zoneTime(d, "America/New_York", true, true)}`; };
+// times are stored in Pacific and shown in the viewer's own time zone
+const MYZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Los_Angeles";
+const ptAt = (day, time) => { const [h, m] = time.split(":").map(Number); return ptDate(day, h, m); };
+const localDay = (day, time) => zoneDay(ptAt(day, time), MYZ);
+// "9:00 PM PST", plus the weekday when it falls on another day where the viewer is
+const evTimes = (day, time) => { const d = ptAt(day, time), ld = zoneDay(d, MYZ);
+  return `${zoneTime(d, MYZ, true, true)}${ld !== day ? ` (${new Date(ld + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" })})` : ""}`; };
+// form fields: show a Pacific day and time in the viewer's zone, and turn what they type back into Pacific
+const toLocalInput = (day, time) => { const d = ptAt(day, time); return { day: zoneDay(d, MYZ), time: d.toLocaleTimeString("en-GB", { timeZone: MYZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }; };
+const fromLocalInput = (day, time) => { const d = new Date(`${day}T${time}`);
+  return { day: zoneDay(d, "America/Los_Angeles"), time: d.toLocaleTimeString("en-GB", { timeZone: "America/Los_Angeles", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }; };
+const myAbbr = () => zoneAbbr(new Date(), MYZ);
 function hourRowHtml(h) {
   const ref = nowPT().slice(0, 10), d = ptDate(ref, h), base = zoneDay(d, "America/Los_Angeles");
   const part = (zone, tag) => { const nd = zoneDay(d, zone); return `${zoneTime(d, zone)} ${tag}${nd > base ? "<sup>+1</sup>" : nd < base ? "<sup>-1</sup>" : ""}`; };
@@ -577,14 +815,25 @@ function mountBoard(el, cfg) {
     cfg.groups.forEach((g, gi) => {
       if (g.section && g.section !== sec) { if (gridMode && sec !== null) html += "</div>"; sec = g.section; html += `<h3 class="sec">${esc(sec)}${cfg.secHtml ? cfg.secHtml(sec, gi) : ""}</h3>` + (gridMode ? `<div class="grps ${cfg.fourAcross ? "force4" : ""}">` : ""); }
       html += `<div class="grp ${gLocked(gi) ? "locked" : ""}"><div class="grphead"><span>${esc(g.title)}</span>${canEdit && !cfg.fixed ? `<button class="x" data-rmg="${gi}" title="Remove group" aria-label="Remove group">&times;</button>` : ""}</div><div class="slots ${card ? "cards" : ""} ${cfg.freeSlots ? "free" : ""}">` +
-        g.slots.map((m, si) => `<div class="slotbox ${slotRole(si)} ${canEdit && !gLocked(gi) ? "drop" : ""}" data-g="${gi}" data-s="${si}"><span class="lab">${SLOT_LABELS[si]}</span>${m ? chip(m, si, "slot", { g: gi, s: si }) : '<div class="empty">Empty</div>'}</div>`).join("") + "</div></div>";
+        g.slots.map((m, si) => {
+          const box = (inner, cls = "") => `<div class="slotbox ${slotRole(si)} ${cls} ${canEdit && !gLocked(gi) ? "drop" : ""}" data-g="${gi}" data-s="${si}"><span class="lab">${SLOT_LABELS[si]}</span>${inner}</div>`;
+          if (m) return box(chip(m, si, "slot", { g: gi, s: si }));
+          if (!cfg.compactOpen) return box('<div class="empty">Empty</div>');
+          // one box for all the open spots in a group: it sits on the first open slot
+          if (g.slots.findIndex((x) => !x) !== si) return "";
+          const n = g.slots.filter((x) => !x).length;
+          return box(`<div class="empty">${n} open</div>`, "open");
+        }).join("") + "</div></div>";
     });
-    const poolHtml = canEdit || (cfg.pool && cfg.pool.length)
-      ? `<div class="pool" data-poolzone="1"><div class="pooltitle">${esc(cfg.poolTitle || "Free, not placed")} (${cfg.pool.length})</div><div class="poolchips">${cfg.pool.map((m) => chip(m, -1, "pool", { pool: m.id })).join("") || '<span class="muted">Nobody left.</span>'}</div></div>` : "";
+    // hideEmptyPool: an empty list is hidden, and shows only as a drop zone while an officer moves someone
+    const poolEmpty = !(cfg.pool && cfg.pool.length), poolHide = cfg.hideEmptyPool && poolEmpty;
+    const poolHtml = canEdit || !poolEmpty
+      ? `<div class="pool ${poolHide ? "emptyhide" : ""}" data-poolzone="1"><div class="pooltitle">${esc(cfg.poolTitle || "Free, not placed")} (${cfg.pool.length})</div><div class="poolchips">${cfg.pool.map((m) => chip(m, -1, "pool", { pool: m.id })).join("") || `<span class="muted">${poolHide ? "Drop someone here to take them out of their group." : "Nobody left."}</span>`}</div></div>` : "";
     const others = canEdit && cfg.others && cfg.others.length
       ? `<details class="pool"><summary>${esc(cfg.othersTitle || "Not marked free")} (${cfg.others.length})</summary><div class="poolchips" data-poolzone="1">${cfg.others.map((m) => chip(m, -1, "pool", { pool: m.id })).join("")}</div></details>` : "";
     const tools = canEdit ? `<div class="boardtools">${cfg.fixed ? "" : (cfg.sections ? `<select id="addsec" class="runsel" style="width:auto">${cfg.sections.map((x) => `<option>${esc(x)}</option>`).join("")}</select><button class="btn small" data-addg="1">+ Add group</button>` : '<button class="btn small" data-addg="1">+ Add group</button>')}${cfg.saved && cfg.onReset ? '<button class="btn small" data-reset="1">Reset to auto-build</button>' : ""}<span class="muted">${esc(cfg.help || "Click a person, then click where they go. You can also drag and drop. Changes save for everyone.")}</span></div>` : "";
     if (gridMode && sec !== null) html += "</div>";
+    el.classList.toggle("picking", !!(sel && sel.g !== undefined));
     el.innerHTML = (canEdit ? (cfg.notes || []).map((n) => `<div class="note">${esc(n)}</div>`).join("") : "") + tools + (gridMode ? `<div>${html}</div>` : `<div class="grps">${html || `<div class="muted">${esc(cfg.emptyText || "No full groups can be formed for this hour yet.")}</div>`}</div>`) + poolHtml + others;
   };
   const apply = (res) => { if (res) Object.assign(cfg, res); sel = null; draw(); };
@@ -617,7 +866,8 @@ function mountBoard(el, cfg) {
       if (sel && zone) return move(sel, { pool: true });
       if (chipEl) { const k = keyOf(chipEl); if (!drag(k)) return toast(cfg.lockedText || "Locked"); sel = k; draw(); }
     };
-    el.ondragstart = (e) => { const c = e.target.closest("[data-mid]"); if (c) e.dataTransfer.setData("text/plain", JSON.stringify(keyOf(c))); };
+    el.ondragstart = (e) => { const c = e.target.closest("[data-mid]"); if (c) { e.dataTransfer.setData("text/plain", JSON.stringify(keyOf(c))); if (c.dataset.from === "slot") el.classList.add("picking"); } };
+    el.ondragend = () => el.classList.toggle("picking", !!(sel && sel.g !== undefined));
     el.ondragover = (e) => { if (e.target.closest("[data-g],[data-poolzone]")) e.preventDefault(); };
     el.ondrop = (e) => {
       e.preventDefault();
@@ -631,9 +881,9 @@ function mountBoard(el, cfg) {
 
 /* ------------------------------------------------------------ Abyss Siege: every Thursday and Saturday at 9 PM Pacific
    The next siege posts itself and closes at 10 PM Pacific, then the next one opens. Times show in the viewer's own zone.
-   Members can ask to be grouped with up to four people and choose to be signed up every time. Officers arrange the
-   groups, can change one siege's time or skip it, and can make a picture of the groups to paste into Discord. */
-const SG_BUDDIES = 4;
+   Members can ask to be grouped with up to five people and choose to be signed up every time. Officers arrange the
+   groups, can change one siege's time, and can make a picture of the groups to paste into Discord. */
+const SG_BUDDIES = 5;
 async function viewSiege(el) {
   const admin = state.me.isAdmin;
   let d = null, busy = false;
@@ -657,6 +907,18 @@ async function viewSiege(el) {
     poolTitle: "Signed up, not placed", othersTitle: "Not signed up", emptyText: "Nobody has signed up yet. Groups build themselves as people sign up.",
   });
 
+  // your spot: the group you're in and who's with you
+  const spotCard = (me) => {
+    const sp = me.spot;
+    if (!sp) return `<section class="sg-spot none" aria-label="Your spot"><span class="lr-lbl">Your spot</span><h3>Not placed yet</h3><p class="lr-small">You're signed up. Officers will put you in a group before the siege.</p></section>`;
+    return `<section class="sg-spot" aria-label="Your spot">
+      <div class="sg-spoth"><div><span class="lr-lbl">Your spot</span><h3>Force ${sp.force} &middot; Group ${sp.group}</h3></div>
+        <span class="lr-chip ${sp.final ? "in" : ""}">${sp.final ? "Set by officers" : "Draft · officers may change it"}</span></div>
+      ${sp.mates.length ? `<div class="sg-mates">${sp.mates.map((m) => `<div class="sg-mate"><span class="lr-pfp" style="--c:${(CLS[m.className] || [0, "#999"])[1]}">${esc((m.name || "?").charAt(0).toUpperCase())}${m.image ? `<img src="${esc(m.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span><span><b>${esc(m.name)}</b><small>${esc(m.className || "")} &middot; ${num(m.itemLevel)} GS</small></span></div>`).join("")}</div>`
+        : '<p class="lr-small">Nobody else is in your group yet.</p>'}
+    </section>`;
+  };
+
   const render = () => {
     if (!el.isConnected) return;
     const me = d.me, start = at(d.start), nextAt = d.next ? at(d.next) : null;
@@ -664,7 +926,8 @@ async function viewSiege(el) {
     const buddyChips = me.buddies.map((b) => `<span class="sg-bud" style="--c:${(CLS[b.className] || [0, "#999"])[1]}"><b>${esc(b.name)}</b>${b.in ? "" : '<small>not signed up yet</small>'}<button type="button" data-unbud="${esc(b.id)}" aria-label="Remove ${esc(b.name)}">&times;</button></span>`).join("");
     el.innerHTML = `<div class="sg">
       <div class="lr-phead"><div><h2>Abyss Siege</h2>
-        <div class="sub">Every Thursday and Saturday at 9 PM Pacific. When one ends at 10 PM, sign-ups for the next one open on their own.</div></div>
+        <div class="sub">Every Thursday and Saturday at 9 PM Pacific. When one ends at 10 PM, sign-ups for the next one open on their own.</div>
+        <span class="soon-chip sg-soon" title="A badge that grows with every siege you join. Sieges you sign up for are already counted.">Siege badges &middot; Coming soon</span></div>
         ${admin ? '<div class="lr-pacts"><button class="btn primary" type="button" id="sgpost">Post to Discord</button></div>' : ""}</div>
 
       <section class="sg-next ${me.signedUp ? "in" : ""}" aria-label="Next siege">
@@ -677,36 +940,38 @@ async function viewSiege(el) {
         </div>
         <div class="sg-count"><b>${d.count}</b><span class="lr-lbl">signed up</span></div>
         <div class="lr-act">${status}<div class="lr-row">${!me.hasCharacter ? '<button class="btn small" type="button" data-go="profile">Link your character to sign up</button>'
-          : me.signedUp ? '<button class="btn small" type="button" id="sgout">Can\'t make it</button>' : '<button class="btn small primary" type="button" id="sgin">Sign up</button>'}</div></div>
+          : me.signedUp ? '<button class="btn small" type="button" id="sgout">Can\'t make it</button>' : '<button class="btn small primary" type="button" id="sgin">Sign up</button>'}</div>
+          ${me.hasCharacter ? `<label class="lr-check sg-auto"><input type="checkbox" id="sgauto" ${me.auto ? "checked" : ""}><span>Always sign me up</span></label>` : ""}</div>
       </section>
 
-      ${me.hasCharacter ? `<section class="sg-prefs" aria-label="Your siege settings">
+      ${me.signedUp ? spotCard(me) : ""}
+
+      ${me.hasCharacter ? `<section class="sg-prefs" aria-label="Who you want to group up with">
         <div class="sg-pref">
-          <span class="lr-lbl">Group me with <small>optional · up to ${SG_BUDDIES}</small></span>
-          <div class="sg-buds">${buddyChips || '<span class="lr-small">Nobody picked. Officers will place you wherever you fit.</span>'}</div>
-          ${me.buddies.length < SG_BUDDIES ? `<div class="sg-add"><input type="text" id="sgbud" list="sgml" placeholder="Type a member's name" autocomplete="off" aria-label="Member to be grouped with"><button class="btn small" type="button" id="sgbudadd">Add</button></div>
+          <h3 class="sg-q">Who do you want to group up with?</h3>
+          <span class="lr-small">Pick up to ${SG_BUDDIES}. Officers and the auto-build keep you together when they can.</span>
+          ${buddyChips ? `<div class="sg-buds">${buddyChips}</div>` : ""}
+          ${me.buddies.length < SG_BUDDIES ? `<div class="sg-add"><input type="text" id="sgbud" list="sgml" placeholder="Type a member's name" autocomplete="off" aria-label="Member to group up with"><button class="btn small" type="button" id="sgbudadd">Add</button></div>
             <datalist id="sgml">${d.members.filter((m) => !me.buddies.some((b) => b.id === m.id)).map((m) => `<option value="${esc(m.name)}">${esc(m.className || "")}</option>`).join("")}</datalist>` : ""}
-          <span class="lr-small">Officers see this when they make the groups, and the auto-build keeps you together when it can. It carries over to every siege.</span>
+          ${me.asked.length ? `<div class="sg-asked"><span class="lr-lbl">Asked to group up with you</span><div class="sg-buds">${me.asked.map((a) => `<span class="sg-bud ask" style="--c:${(CLS[a.className] || [0, "#999"])[1]}"><b>${esc(a.name)}</b>${a.in ? "" : '<small>not signed up yet</small>'}${me.buddies.length < SG_BUDDIES ? `<button type="button" class="sg-addback" data-addbud="${esc(a.id)}">Add back</button>` : ""}</span>`).join("")}</div></div>` : ""}
         </div>
-        <label class="lr-check sg-auto"><input type="checkbox" id="sgauto" ${me.auto ? "checked" : ""}><span>Always sign me up<small>You're signed up for every siege on your own. Press Can't make it when you'll miss one.</small></span></label>
       </section>` : ""}
 
+      <div class="lr-sec"><h3>Groups</h3><small>${admin ? "Arrows: who asked to group with whom. &#8644; means both asked." : "Officers set the groups before the siege."}</small></div>
       ${admin ? `<section class="sg-off" aria-label="Officer tools">
-        <span class="lr-lbl">This siege only</span>
-        <label class="sg-tm">Start time (Pacific) <input type="time" id="sgtime" value="${esc(d.start.slice(11))}"></label>
+        <span class="lr-lbl">Officer tools</span>
+        <label class="sg-tm">This siege starts at (Pacific) <input type="time" id="sgtime" value="${esc(d.start.slice(11))}"></label>
         <button class="btn small" type="button" id="sgtimesave">Change time</button>
         ${d.custom ? '<button class="btn small lr-ghost" type="button" id="sgtimeback">Back to 9 PM</button>' : ""}
-        <button class="btn small bad" type="button" id="sgskip">Skip this siege</button>
         ${d.skipped.length ? `<span class="sg-skips">${d.skipped.map((k) => `<span class="lr-chip">Skipped ${esc(dayNice(k))}</span><button class="btn small lr-ghost" type="button" data-unskip="${k}">Undo</button>`).join("")}</span>` : ""}
       </section>` : ""}
-
-      <div class="lr-sec"><h3>Groups</h3><small>${admin ? "Arrows show who asked to be grouped with whom. Two-way arrows: they asked for each other." : "Officers set the groups before the siege. They can change until it starts."}</small></div>
       <div id="sb"></div>
       ${d.past.length ? `<div class="lr-sec"><h3>Past sieges</h3><small>How many signed up</small></div><div class="lr-past">${d.past.map((p) => `<div class="lr-prow"><span class="lr-pd">${esc(dayNice(p.key))}</span><span class="lr-pw">Abyss Siege</span><span class="lr-res"><span class="lr-chip">${p.count} signed up</span></span></div>`).join("")}</div>` : ""}
     </div>`;
 
     mountBoard(el.querySelector("#sb"), Object.assign(toCfg(d), {
-      canEdit: admin, render: "row", freeSlots: true, fourAcross: true, sections: ["Force 1", "Force 2", "Force 3", "Force 4"], badge: withTags,
+      canEdit: admin, render: "row", freeSlots: true, fourAcross: true, compactOpen: true, hideEmptyPool: true,
+      help: "Click or drag a person to move them. Saves for everyone.", sections: ["Force 1", "Force 2", "Force 3", "Force 4"], badge: withTags,
       onChange: async (g, secs) => {
         const groups = g.map((ids, i) => ({ force: +String(secs[i] || "Force 3").replace("Force ", ""), ids }));
         const r = await api("/api/siege/plan", { method: "PUT", body: { key: d.key, groups } });
@@ -732,6 +997,7 @@ async function viewSiege(el) {
     if (b.dataset.go) return goTab(b.dataset.go);
     if (b.id === "sgin") { if (await send("/api/siege/signup")) toast(`You're signed up. See you ${dayLong(at(d.start))} at ${timeLocal(at(d.start))}.`); return; }
     if (b.id === "sgout") { if (await send("/api/siege/signup", {}, "DELETE")) toast("Got it. You're marked as not coming to this one."); return; }
+    if (b.dataset.addbud) { const a = d.me.asked.find((x) => x.id === b.dataset.addbud); if (await prefs([...d.me.buddies.map((x) => x.id), b.dataset.addbud], d.me.auto)) toast(`Saved. You and ${a ? a.name : "they"} asked for each other.`); return; }
     if (b.dataset.unbud) return prefs(d.me.buddies.map((x) => x.id).filter((x) => x !== b.dataset.unbud), d.me.auto);
     if (b.id === "sgbudadd") {
       const box = el.querySelector("#sgbud"), name = box.value.trim().toLowerCase();
@@ -743,11 +1009,6 @@ async function viewSiege(el) {
     }
     if (b.id === "sgtimesave") { const t = el.querySelector("#sgtime").value; if (await send("/api/siege/time", { key: d.key, time: t }, "PUT")) toast("Time changed for this siege. The next ones stay at 9 PM."); return; }
     if (b.id === "sgtimeback") { if (await send("/api/siege/time", { key: d.key, time: "" }, "PUT")) toast("Back to 9 PM Pacific."); return; }
-    if (b.id === "sgskip") {
-      if (!confirm(`Skip the siege on ${dayNice(d.key)}? Sign-ups move on to the next one.`)) return;
-      if (await send("/api/siege/skip", { key: d.key, skip: true })) toast(`Skipped. The next siege is ${dayNice(d.key)}.`);
-      return;
-    }
     if (b.dataset.unskip) { if (await send("/api/siege/skip", { key: b.dataset.unskip, skip: false })) toast("That siege is back on."); return; }
     if (b.id === "sgpost") return postImage(b);
   };
@@ -790,7 +1051,7 @@ async function viewSiege(el) {
     c.fillStyle = "#e3141e"; c.fillRect(0, 0, W, 6);
     // header
     font(800, 14, wide, "expanded"); c.fillStyle = "#e3141e"; c.textBaseline = "alphabetic";
-    c.fillText("XOXO · TWICE LEGION", P, P + 14);
+    c.fillText("XOXO LEGION", P, P + 14);
     font(900, 64, wide, "condensed"); c.fillStyle = "#fff";
     c.fillText("ABYSS SIEGE", P, P + 80);
     font(600, 22, body); c.fillStyle = "#f4f4f4";
@@ -860,7 +1121,7 @@ const LR_ONE = { tank: "Tank", heal: "Healer", dps: "DPS" };
 const LR_ROWS = [["tank", "Tanks", "Gladiator, Templar"], ["heal", "Healers", "Cleric"], ["dps", "DPS", "Assassin, Ranger, Sorcerer, Spiritmaster, Chanter"], ["any", "Any role", "Any class can take these"]];
 const LR_PRESETS = [["Standard", [2, 2, 6, 0]], ["1 tank", [1, 2, 7, 0]], ["Extra healer", [1, 3, 6, 0]], ["Anyone", [0, 0, 0, 10]]];
 async function viewLudra(el) {
-  let d = null, sel = null, warn = null, sure = null;
+  let d = null, sel = null, warn = null, sure = null, popRun = null, rejecting = null, enter = false;   // join and slide-in animations are off
   const opened = new Set();
   const load = async () => { const r = await api("/api/ludra"); if (r.ok) d = r.data; return r.ok; };
   if (!(await load())) { el.innerHTML = '<h2>Ludra</h2><div class="panel muted">Ludra could not be loaded. Try again in a moment.</div>'; return; }
@@ -878,6 +1139,7 @@ async function viewLudra(el) {
     return dd ? `Starts in ${dd} ${dd === 1 ? "day" : "days"} ${h}h` : `Starts in ${h}h ${m % 60}m`;
   };
   const longDay = (k) => new Date(k + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const myDay = (r) => localDay(r.day, r.time);   // the run's date where the viewer is
   const runOf = (id) => d.runs.find((r) => r.id === id) || d.past.find((r) => r.id === id);
 
   // their in-game character picture, framed in their class colour. No picture: the first letter of their name.
@@ -903,49 +1165,113 @@ async function viewLudra(el) {
       + (r.lay.any ? pipRow("Any role", anyUsed(r.people, r.lay), r.lay.any, me && pcount(r.people, me.part) > r.lay[me.part]) : "");
   };
 
+  // what the open spots are still waiting for: tank, heal, dps or any, one per open spot
+  const needsOf = (r) => {
+    const out = [];
+    LR_ROLES.forEach((k) => { for (let n = Math.max(0, r.lay[k] - pcount(r.people, k)); n > 0; n--) out.push(k); });
+    for (let n = Math.max(0, r.lay.any - anyUsed(r.people, r.lay)); n > 0; n--) out.push("any");
+    return out;
+  };
+  const needText = (r) => {
+    const n = needsOf(r), c = (k) => n.filter((x) => x === k).length;
+    return [c("tank") && `${c("tank")} ${c("tank") === 1 ? "tank" : "tanks"}`, c("heal") && `${c("heal")} ${c("heal") === 1 ? "healer" : "healers"}`,
+      c("dps") && `${c("dps")} DPS`, c("any") && `${c("any")} any role`].filter(Boolean).join(" · ");
+  };
+  // the party: two teams of five. Faces for who's in, and what each open spot needs.
+  const party = (r, pop) => {
+    const needs = needsOf(r), open = [5 - r.people.filter((p) => p.team === 1).length, 5 - r.people.filter((p) => p.team === 2).length];
+    const give = [[], []];   // hand the needs out to both teams in turn, so one team doesn't get every tank
+    needs.forEach((k) => { const t = give[0].length < open[0] && (give[0].length <= give[1].length || give[1].length >= open[1]) ? 0 : 1; give[t].push(k); });
+    // the same player cards as the Roster (leader and officer effects included), with the raid role and the party leader marked on top
+    const mg = r.canManage;
+    const face = (p) => { const isSel = sel && sel.run === r.id && sel.id === p.id, lead = p.id === r.by.id;
+      const attrs = mg ? `button type="button" draggable="true" data-p="${r.id}|${esc(p.id)}|0" data-drag="${r.id}|${esc(p.id)}" aria-pressed="${isSel}"` : "div";
+      return `<${attrs} class="lr-cardw ${p.me && pop ? "pop" : ""} ${isSel ? "sel" : ""} ${p.itemLevel < d.min[r.mode] ? "low" : ""}">
+        <span class="lr-tags"><span class="lr-rtag k-${p.part}">${LR_ONE[p.part]}</span>${lead ? '<span class="lr-rtag lead">Party leader</span>' : ""}
+        </span>
+        ${cardHtml(p, { me: p.me })}
+        ${p.me && pop ? '<span class="lr-burst" aria-hidden="true">' + "<i></i>".repeat(10) + "</span>" : ""}</${mg ? "button" : "div"}>`; };
+    const emptyIn = (k) => `<i aria-hidden="true">+</i><b>${k === "any" ? "Any role" : LR_ONE[k]}</b><small>Open spot</small>`;
+    const empty = (k, t) => mg ? `<button type="button" class="lr-open k-${k}" data-open="${r.id}|${t}" data-dropt="${r.id}|${t}">${emptyIn(k)}</button>` : `<div class="lr-open k-${k}">${emptyIn(k)}</div>`;
+    const teamRow = (t) => {
+      const list = r.people.filter((p) => p.team === t).sort((a, b) => LR_ROLES.indexOf(a.part) - LR_ROLES.indexOf(b.part) || b.itemLevel - a.itemLevel);
+      const gs = list.reduce((a, p) => a + (p.itemLevel || 0), 0);
+      return `<div class="lr-pteam" data-dropt="${r.id}|${t}"><span class="lr-lbl">Team ${t}<small>${list.length} of 5${list.length ? " · avg gear score " + num(Math.round(gs / list.length)) : ""}</small></span><div class="lr-faces">${list.map(face).join("")}${give[t - 1].map((k) => empty(k, t)).join("")}</div></div>`;
+    };
+    return `<div class="lr-party ${enter ? "enter" : ""}">${mg && r.people.length ? `<p class="lr-dhint">${r.by.id === d.me.id ? "You're the party leader." : "Officer."} Drag people to move or swap them, or tap one and then tap where they go.</p>` : ""}${teamRow(1)}${teamRow(2)}</div>`;
+  };
+  const spotsBox = (r) => {
+    const left = d.spots - r.people.length;
+    return left > 0 ? `<div class="lr-spots ${left <= 2 ? "hot" : ""}"><b>${left}</b><span>${left === 1 ? "spot" : "spots"} left</span><small>Needs ${needText(r)}</small>${r.wait.length ? `<small>${r.wait.length} on the waitlist</small>` : ""}</div>`
+      : `<div class="lr-spots full"><b>Full</b><span>10 of 10</span><small>${r.wait.length ? `${r.wait.length} on the waitlist` : "Join the waitlist in case someone drops"}</small></div>`;
+  };
+  // your gear score next to what this mode asks for
+  const gearCheck = (r) => {
+    if (!d.me.hasCharacter) return "";
+    const need = d.min[r.mode], gs = d.me.itemLevel || 0;
+    return gs >= need ? `<span class="lr-gc ok"><i aria-hidden="true"></i>Your gear score ${num(gs)} · ready for ${r.mode === "hard" ? "Hard" : "Normal"}</span>`
+      : `<span class="lr-gc low"><i aria-hidden="true"></i>Your gear score ${num(gs)} · ${num(need - gs)} short of ${num(need)}</span>`;
+  };
+
   const card = (r, i) => {
     const mine = r.people.find((p) => p.me), wi = r.wait.findIndex((p) => p.me), live = started(r), s = r.tbd ? null : startOf(r);
+    const left = d.spots - r.people.length, pop = popRun === r.id;
     const status = mine ? `<span class="lr-chip in">You're in · Team ${mine.team}</span>` : wi >= 0 ? `<span class="lr-chip wait">Waitlist #${wi + 1}</span>` : live ? '<span class="lr-chip live">Happening now</span>' : "";
     const main = mine ? `<button class="btn small" type="button" data-leave="${r.id}">Leave</button>`
       : wi >= 0 ? `<button class="btn small" type="button" data-leave="${r.id}">Leave waitlist</button>`
       : live ? "" : !d.me.hasCharacter ? '<button class="btn small" type="button" data-go="profile">Link your character to join</button>'
-      : `<button class="btn small primary" type="button" data-join="${r.id}">${fitsMe(r) ? "Join" : "Join waitlist"}</button>`;
+      : `<button class="btn primary lr-join" type="button" data-join="${r.id}">${fitsMe(r) ? `Join as ${LR_ONE[d.me.part]}` : "Join waitlist"}</button>`;
     const isOpen = opened.has(r.id);
-    let h = `<article class="lr-run ${r.mode === "hard" ? "hard" : ""} ${mine ? "mine" : ""}" style="--d:${i}">
+    let h = `<article class="lr-run ${r.mode === "hard" ? "hard" : ""} ${mine ? "mine" : ""} ${left > 0 && left <= 2 && !mine && !live ? "hot" : ""} ${pop ? "joined" : ""}" style="--d:${i}">
       <div class="lr-head">
-        <div class="lr-date">${r.tbd ? "<span>Time</span><b>TBD</b><span>&nbsp;</span>" : `<span>${s.toLocaleDateString("en-US", { weekday: "short", timeZone: "America/Los_Angeles" })}</span><b>${+r.day.slice(8)}</b><span>${new Date(r.day + "T12:00:00").toLocaleDateString("en-US", { month: "short" })}</span>`}</div>
+        <div class="lr-date">${r.tbd ? "<span>Time</span><b>TBD</b><span>&nbsp;</span>" : `<span>${new Date(myDay(r) + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" })}</span><b>${+myDay(r).slice(8)}</b><span>${new Date(myDay(r) + "T12:00:00").toLocaleDateString("en-US", { month: "short" })}</span>`}</div>
         <div class="lr-info"><h3>${modeName(r.mode)}</h3>
-          <div class="lr-meta"><span class="lr-t">${r.tbd ? "Time to be set" : `${esc(longDay(r.day))} · ${evTimes(r.day, r.time)}`}</span></div>
-          <div class="lr-meta">${r.tbd ? "" : `<span class="lr-cdn">${live ? "Started" : until(r)}</span>`}${r.weekly ? `<span class="lr-chip">Every ${esc(new Date(r.day + "T12:00:00").toLocaleDateString("en-US", { weekday: "long" }))}</span>` : ""}<span class="lr-chip">By ${esc(r.by.name)}</span><span class="lr-chip">${layText(r.lay)}</span></div>
-          ${r.note ? `<p class="lr-note">${esc(r.note)}</p>` : ""}</div>
-        <div class="lr-roles">${pips(r)}${r.wait.length ? `<span class="lr-waitn">${r.wait.length} on the waitlist</span>` : ""}</div>
-        <div class="lr-act">${status}<div class="lr-row">${main}<button class="btn small lr-ghost" type="button" data-toggle="${r.id}" aria-expanded="${isOpen}">${isOpen ? "Hide" : "Who's in"} (${r.people.length}/${d.spots})</button></div></div>
-      </div>`;
+          <div class="lr-meta"><span class="lr-t">${r.tbd ? "Time to be set" : `${esc(longDay(myDay(r)))} · ${zoneTime(startOf(r), MYZ, true, true)}`}</span></div>
+          <div class="lr-meta">${r.tbd ? "" : `<span class="lr-cdn">${live ? "Started" : until(r)}</span>`}${r.weekly ? `<span class="lr-chip">Every ${esc(new Date(myDay(r) + "T12:00:00").toLocaleDateString("en-US", { weekday: "long" }))}</span>` : ""}<span class="lr-chip">By ${esc(r.by.name)}</span><span class="lr-chip">${layText(r.lay)}</span></div>
+          ${r.note ? `<p class="lr-note">${esc(r.note)}</p>` : ""}
+          ${!mine && wi < 0 && !live ? gearCheck(r) : ""}</div>
+        ${spotsBox(r)}
+        <div class="lr-act">${status}${main}${r.canManage ? `<div class="lr-row"><button class="btn small" type="button" data-edit="${r.id}">${r.tbd ? "Set the time" : "Edit run"}</button><button class="btn small lr-ghost" type="button" data-toggle="${r.id}" aria-expanded="${isOpen}">${isOpen ? "Close tools" : "More"}</button></div>` : ""}</div>
+      </div>
+      ${party(r, pop)}`;
     if (warn === r.id) h += `<div class="lr-warn" role="alert"><span><b>Your gear score is ${num(d.me.itemLevel)}.</b> ${r.mode === "hard" ? "Hard" : "Normal"} mode asks for ${num(d.min[r.mode])}+. You can still join, and whoever runs it will see it.</span>
       <div class="lr-row"><button class="btn small" type="button" data-nowarn="1">Not this time</button><button class="btn small primary" type="button" data-force="${r.id}">Join anyway</button></div></div>`;
-    if (isOpen) {
-      h += `<div class="lr-body"><div class="lr-teams">${team(r, 1)}${team(r, 2)}</div>`;
-      if (r.wait.length) h += `<div class="lr-waitl"><span class="lr-lbl">Waitlist · first in line moves up when a spot for their class opens</span>${r.wait.map((p) => person(r, p, true)).join("")}</div>`;
-      if (r.canManage) {
+    if (r.wait.length) h += `<div class="lr-waitl lr-waitc"><span class="lr-lbl">Waitlist · first in line moves up when a spot for their class opens</span><div class="lr-wrow">${r.wait.map((p) => person(r, p, true)).join("")}</div></div>`;
+    if (isOpen && r.canManage) {
+      h += `<div class="lr-body">`;
+      {
         const picked = sel && sel.run === r.id ? [...r.people, ...r.wait].find((p) => p.id === sel.id) : null;
-        h += `<div class="lr-tools"><span class="lr-hint">${r.by.id === d.me.id ? "You made this run. " : "Officer tools. "}Tap a person, then someone on the other team to swap them, or an open spot to move them.</span>
+        h += `<div class="lr-tools"><span class="lr-hint">${picked ? `${esc(picked.name)} is picked.` : "Tap someone on the cards above to pick them, then take them out here."}</span>
           ${picked ? `<button class="btn small bad" type="button" data-remove="${r.id}">Take ${esc(picked.name)} out</button>` : ""}
-          <button class="btn small" type="button" data-split="${r.id}">Auto-split teams</button><button class="btn small" type="button" data-edit="${r.id}">${r.tbd ? "Set the time" : "Edit"}</button>
+          <button class="btn small" type="button" data-split="${r.id}">Auto-split teams</button>
           <button class="btn small bad" type="button" data-cancel="${r.id}">${sure === r.id ? "Tap again to cancel" : "Cancel run"}</button></div>`;
       }
       h += "</div>";
     }
     return h + "</article>";
   };
+  const proofImg = (r) => `<a class="lr-proofimg" href="/api/ludra/runs/${r.id}/proof/photo?v=${r.proof.v}" target="_blank" rel="noopener"><img src="/api/ludra/runs/${r.id}/proof/photo?v=${r.proof.v}" alt="Screenshot of the clear" loading="lazy"></a>`;
   const pastRow = (r) => {
-    const n = r.people.length, res = r.result === "cleared" ? `<span class="lr-chip in">Cleared</span>` : r.result === "not" ? '<span class="lr-chip">Not cleared</span>'
-      : r.canManage ? `<span class="lr-lbl">How did it go?</span><button class="btn small" type="button" data-res="${r.id}|not">Not cleared</button><button class="btn small primary" type="button" data-res="${r.id}|cleared">Cleared</button>`
-      : `<span class="lr-chip">Waiting for ${esc(r.by.name)}</span>`;
-    return `<div class="lr-prow"><span class="lr-pd">${esc(new Date(r.day + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }))}</span><span class="lr-pw">${modeName(r.mode)}<small>By ${esc(r.by.name)} · ${n} ${n === 1 ? "person" : "people"}</small></span><span class="lr-res">${res}</span></div>`;
+    const n = r.people.length, pf = r.proof;
+    const send = `<button class="btn small primary" type="button" data-proof="${r.id}">${pf && pf.status === "rejected" ? "Send new proof" : "Cleared it? Send proof"}</button>`;
+    const res = r.result === "cleared" ? `<span class="lr-chip in">Cleared</span>${pf ? `<a class="lr-plink" href="/api/ludra/runs/${r.id}/proof/photo?v=${pf.v}" target="_blank" rel="noopener">See proof</a>` : ""}`
+      : r.result === "not" ? `<span class="lr-chip">Not cleared</span>${r.canManage ? `<button class="btn small lr-ghost" type="button" data-edit="${r.id}">Edit</button>` : ""}`
+      : pf && pf.status === "pending" ? `<span class="lr-chip wait">Proof sent · waiting for an officer</span>`
+      : `${pf && pf.status === "rejected" ? `<span class="lr-rej">Sent back: ${esc(pf.reason)}</span>` : ""}${r.canProve ? send : ""}${r.canManage ? `<button class="btn small" type="button" data-res="${r.id}|not">Not cleared</button>` : ""}${!r.canProve && !r.canManage ? `<span class="lr-chip">Waiting for proof</span>` : ""}`;
+    return `<div class="lr-prow"><span class="lr-pd">${esc(new Date(myDay(r) + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }))}</span><span class="lr-pw">${modeName(r.mode)}<small>By ${esc(r.by.name)} · ${n} ${n === 1 ? "person" : "people"}</small></span><span class="lr-res">${res}</span></div>`;
   };
+
+  // officers: clears waiting for a look
+  const reviewCard = (r) => `<div class="lr-review">${proofImg(r)}
+    <div class="lr-rvinfo"><span class="lr-lbl">${esc(new Date(myDay(r) + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }))} · ${modeName(r.mode)}</span>
+      <b>Sent by ${esc(r.proof.by)}</b>${r.proof.note ? `<p>${esc(r.proof.note)}</p>` : ""}
+      <div class="lr-rvfaces">${r.people.map((p) => `<span class="lr-pfp" style="--c:${(CLS[p.className] || [0, "#999"])[1]}" title="${esc(p.name)}">${esc(p.name.charAt(0).toUpperCase())}${p.image ? `<img src="${esc(p.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`).join("")}<small>${r.people.length} ${r.people.length === 1 ? "person" : "people"} on the run</small></div>
+      ${rejecting === r.id ? `<div class="lr-rvwhy"><input type="text" id="lrwhy" maxlength="120" placeholder="Why? e.g. the boss kill isn't in the screenshot"><button class="btn small bad" type="button" data-rvno="${r.id}">Send back</button><button class="btn small lr-ghost" type="button" data-rvcancel="1">Cancel</button></div>`
+        : `<div class="lr-row"><button class="btn small primary" type="button" data-rvok="${r.id}">Accept clear</button><button class="btn small" type="button" data-rvask="${r.id}">Send back</button></div>`}</div></div>`;
 
   const draw = () => {
     if (!el.isConnected) return;
+    const reviews = d.me.officer ? d.past.filter((r) => r.proof && r.proof.status === "pending") : [];
     const mineN = d.runs.filter((r) => r.people.some((p) => p.me)).length;
     el.innerHTML = `<div class="lr">
       <div class="lr-phead"><div><h2>Ludra</h2>
@@ -953,10 +1279,13 @@ async function viewLudra(el) {
         <div class="lr-reqs"><span class="lr-chip">Normal · ${num(d.min.normal)}+ gear score</span><span class="lr-chip hard">Hard · ${num(d.min.hard)}+ gear score</span></div></div>
         <div class="lr-pacts">${d.me.officer ? '<button class="btn small" type="button" id="lrfresh">Refresh gear scores</button>' : ""}<button class="btn primary" type="button" id="lrnew">+ New run</button></div></div>
       ${d.me.officer ? '<div class="muted lr-freshnote" id="lrfs"></div>' : ""}
+      <div class="lr-soon"><span class="lr-soontag">Coming soon</span><div><b>Badges</b><span>Badges are on the way. Every clear an officer accepts already counts toward yours.</span></div></div>
+      ${reviews.length ? `<div class="lr-sec"><h3>Clears to check</h3><small>Officers only · accept to count the clear for everyone on the run</small></div><div class="lr-reviews">${reviews.map(reviewCard).join("")}</div>` : ""}
       <div class="lr-sec"><h3>Upcoming runs</h3><small>${d.runs.length} ${d.runs.length === 1 ? "run" : "runs"}${mineN ? ` · you're in ${mineN}` : ""}</small></div>
       <div class="lr-runs">${d.runs.length ? d.runs.map(card).join("") : '<div class="lr-empty">No runs planned yet. Press New run to start one.</div>'}</div>
-      ${d.past.length ? `<div class="lr-sec"><h3>Past runs</h3><small>Cleared runs give everyone on a team the Ludra cleared badge</small></div><div class="lr-past">${d.past.map(pastRow).join("")}</div>` : ""}
-    </div>`;
+      ${d.past.length ? `<div class="lr-sec"><h3>Past runs</h3><small>Send a screenshot of the clear. Once an officer accepts it, the clear counts for everyone on the run.</small></div><div class="lr-past">${d.past.map(pastRow).join("")}</div>` : ""}
+    </div><input type="file" id="lrproof" accept="image/*" hidden>`;
+    popRun = null; enter = false;   // the join and card animations play once
   };
 
   // every change goes to the server, which sends back the whole page's data
@@ -969,9 +1298,8 @@ async function viewLudra(el) {
     warn = null;
     const res = await send(`/api/ludra/runs/${r.id}/join`);
     if (!res) return;
-    opened.add(r.id);
     const now = runOf(r.id);
-    if (res.team) toast(`You're in. Team ${res.team}.`);
+    if (res.team) { toast(`You're in. Team ${res.team}.`); }
     else toast(`The ${partWord(d.me.part)} spots are full. You're #${now.wait.findIndex((p) => p.me) + 1} on the waitlist.`);
   };
   const movedText = (m) => (m && m.length ? ` ${m.join(", ")} moved up from the waitlist.` : "");
@@ -1005,7 +1333,21 @@ async function viewLudra(el) {
     }
     if (ds.res) {
       const [rid, result] = ds.res.split("|"), res = await send(`/api/ludra/runs/${rid}/result`, { result });
-      if (res) toast(result === "cleared" ? (res.badges ? `Cleared! ${res.badges} ${res.badges === 1 ? "person got" : "people got"} the Ludra cleared badge.` : "Marked as cleared.") : "Marked as not cleared. Next time!");
+      if (res) toast("Marked as not cleared. Next time!");
+      return draw();
+    }
+    if (ds.proof) { proofFor = ds.proof; const f = el.querySelector("#lrproof"); f.value = ""; f.click(); return; }
+    if (ds.rvok) {
+      b.disabled = true; const res = await send(`/api/ludra/runs/${ds.rvok}/review`, { ok: true });
+      if (res) toast("Accepted. The clear counts for everyone on the run.");
+      return draw();
+    }
+    if (ds.rvask) { rejecting = ds.rvask; draw(); const i = el.querySelector("#lrwhy"); if (i) i.focus(); return; }
+    if (ds.rvcancel) { rejecting = null; return draw(); }
+    if (ds.rvno) {
+      const why = (el.querySelector("#lrwhy") || {}).value || ""; b.disabled = true;
+      const res = await send(`/api/ludra/runs/${ds.rvno}/review`, { ok: false, reason: why }); rejecting = null;
+      if (res) toast("Sent back. They can send a new screenshot.");
       return draw();
     }
     if (ds.p) {   // tap one person, then someone on the other team: they swap. Tap again to let go.
@@ -1030,6 +1372,32 @@ async function viewLudra(el) {
     }
   };
 
+  // the party leader (or an officer) drags a card onto someone on the other team to swap, or onto an open spot or team to move
+  let drag = null;
+  const moveTo = async (rid, id, target) => {
+    const r = runOf(rid), a = r && r.people.find((p) => p.id === id);
+    if (!a) return;
+    let teams, msg;
+    if (target.id) {
+      const c = r.people.find((p) => p.id === target.id);
+      if (!c || c.team === a.team) return;
+      teams = Object.fromEntries(r.people.map((p) => [p.id, p.id === a.id ? c.team : p.id === c.id ? a.team : p.team])); msg = `${a.name} and ${c.name} swapped teams.`;
+    } else {
+      if (a.team === target.team) return;
+      if (r.people.filter((p) => p.team === target.team).length >= 5) { toast(`Team ${target.team} is full. Drop them on someone to swap.`); return; }
+      teams = Object.fromEntries(r.people.map((p) => [p.id, p.id === a.id ? target.team : p.team])); msg = `${a.name} moved to Team ${target.team}.`;
+    }
+    sel = null;
+    if (await send(`/api/ludra/runs/${rid}/teams`, { teams })) toast(msg);
+    draw();
+  };
+  el.ondragstart = (e) => { const f = e.target.closest && e.target.closest("[data-drag]"); if (!f) return; const [rid, id] = f.dataset.drag.split("|"); drag = { rid, id }; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); f.classList.add("dragging"); };
+  el.ondragend = () => { drag = null; el.querySelectorAll(".dragging,.drop-on").forEach((x) => x.classList.remove("dragging", "drop-on")); };
+  const dropAt = (e) => { if (!drag) return null; const t = e.target.closest && (e.target.closest("[data-drag]") || e.target.closest("[data-dropt]")); return t && (t.dataset.drag || t.dataset.dropt).startsWith(drag.rid + "|") ? t : null; };
+  el.ondragover = (e) => { const t = dropAt(e); if (!t) return; e.preventDefault(); el.querySelectorAll(".drop-on").forEach((x) => x !== t && x.classList.remove("drop-on")); t.classList.add("drop-on"); };
+  el.ondrop = (e) => { const t = dropAt(e); if (!t) return; e.preventDefault(); const g = drag; el.ondragend();
+    if (t.dataset.drag) moveTo(g.rid, g.id, { id: t.dataset.drag.split("|")[1] }); else moveTo(g.rid, g.id, { team: +t.dataset.dropt.split("|")[1] }); };
+
   // officers: re-read gear scores for everyone signed up, a few people per request
   const refreshGear = async (btn) => {
     const note = el.querySelector("#lrfs"); btn.disabled = true;
@@ -1045,6 +1413,18 @@ async function viewLudra(el) {
     toast(done.length ? (failed ? `Updated ${done.length - failed}, ${failed} could not be read` : `Updated ${done.length} people`) : "Nobody is signed up yet");
   };
 
+  // proof of a clear: a screenshot, sent like the Best Look photos
+  let proofFor = null;
+  el.onchange = async (e) => {
+    if (e.target.id !== "lrproof" || !proofFor || !e.target.files[0]) return;
+    const fd = new FormData(); fd.append("photo", e.target.files[0]);
+    toast("Sending your screenshot...");
+    let r; try { const resp = await fetch(`/api/ludra/runs/${proofFor}/proof`, { method: "POST", headers: { "X-Requested-With": "xoxo-hub" }, body: fd }); r = { ok: resp.ok, data: await resp.json().catch(() => ({})) }; } catch (err) { r = { ok: false, data: { error: "Upload failed. Check your connection." } }; }
+    proofFor = null;
+    if (!r.ok) { toast(r.data.error || "That didn't work. Try again."); return; }
+    d = r.data; draw(); toast("Proof sent. An officer will check it, then the clear counts for everyone on the run.");
+  };
+
   /* ---------- new run / edit run panel ---------- */
   let editing = null, mode = "normal", lay = { tank: 2, heal: 2, dps: 6, any: 0 };
   const layTotal = () => lay.tank + lay.heal + lay.dps + lay.any;
@@ -1055,7 +1435,7 @@ async function viewLudra(el) {
       <div class="lr-dhead"><h2 id="lrdt">New run</h2><button class="btn small lr-ghost" type="button" data-close="1">Close</button></div>
       <div class="lr-dbody">
         <div class="lr-two"><label class="lr-field"><span class="lr-lbl">Date</span><input type="date" id="lrday"></label>
-          <label class="lr-field"><span class="lr-lbl">Start time (Pacific)</span><input type="time" id="lrtime" value="21:00"></label></div>
+          <label class="lr-field"><span class="lr-lbl">Start time (${esc(myAbbr())})</span><input type="time" id="lrtime" value="21:00"></label></div>
         <div class="lr-field"><span class="lr-lbl">Mode</span><div class="lr-seg" id="lrmode"><button type="button" data-m="normal">Normal<small>${num(d.min.normal)}+</small></button><button type="button" data-m="hard">Hard<small>${num(d.min.hard)}+</small></button></div></div>
         <div class="lr-field"><span class="lr-lbl">Team layout · 10 spots</span>
           <div class="lr-presets" id="lrpre">${LR_PRESETS.map(([n, v]) => `<button type="button" data-pre="${v.join(",")}">${n}</button>`).join("")}</div>
@@ -1086,8 +1466,8 @@ async function viewLudra(el) {
     const today = nowPT().slice(0, 10), plus3 = new Date(today + "T12:00:00"); plus3.setDate(plus3.getDate() + 3);
     q("#lrdt").textContent = r ? (r.tbd ? "Set the time" : "Edit run") : "New run";
     q("#lrsave").textContent = r ? "Save changes" : "Create run";
-    q("#lrday").min = today; q("#lrday").value = r && !r.tbd ? r.day : iso(plus3);
-    q("#lrtime").value = r ? r.time : "21:00";
+    const at = r && !r.tbd ? toLocalInput(r.day, r.time) : r ? { day: iso(plus3), time: toLocalInput(iso(plus3), r.time).time } : toLocalInput(iso(plus3), "21:00");
+    q("#lrday").min = r ? "" : today; q("#lrday").value = at.day; q("#lrtime").value = at.time;
     q("#lrnote").value = r ? r.note : ""; q("#lrweekly").checked = r ? r.weekly : false; q("#lrerr").textContent = "";
     q("#lrshows").hidden = !!r;
     setMode(r ? r.mode : "normal");
@@ -1103,7 +1483,9 @@ async function viewLudra(el) {
     if (b.dataset.st) { const [k, n] = b.dataset.st.split("|"); lay[k] = Math.max(0, lay[k] + +n); q("#lrerr").textContent = ""; return drawLay(); }
     if (b.id === "lrsave") {
       if (layTotal() !== 10) { q("#lrerr").textContent = "Give out all 10 spots in the team layout."; return; }
-      const body = { day: q("#lrday").value, time: q("#lrtime").value, mode, lay, note: q("#lrnote").value, weekly: q("#lrweekly").checked };
+      if (!q("#lrday").value || !q("#lrtime").value) { q("#lrerr").textContent = "Pick a date and a start time."; return; }
+      const at = fromLocalInput(q("#lrday").value, q("#lrtime").value);
+      const body = { day: at.day, time: at.time, mode, lay, note: q("#lrnote").value, weekly: q("#lrweekly").checked };
       b.disabled = true;
       const res = await api(editing ? `/api/ludra/runs/${editing.id}` : "/api/ludra/runs", { method: editing ? "PUT" : "POST", body });
       b.disabled = false;
@@ -1185,77 +1567,100 @@ const fmt12 = (t) => { const [h, m] = t.split(":").map(Number); return (h % 12 |
 const nowPT = () => new Date().toLocaleString("sv-SE", { timeZone: "America/Los_Angeles" }).replace(" ", "T").slice(0, 16);
 const dayNice = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 async function viewCalendar(el) {
-  const me = state.me, cfg = state.cfg;
-  let events = [], vacs = [], siege = null, month = new Date(), selDay = null; month.setDate(1);
-  const load = async () => {
-    const [e, v, sg] = await Promise.all([api("/api/events"), api("/api/vacations"), api("/api/siege/summary")]);
-    events = e.data.events || []; vacs = v.data.vacations || []; siege = sg.ok ? sg.data : null;
-  };
-  const siegeCard = () => {
-    if (!siege) return "";
-    let live = siege.count > 0, [day, time] = siege.start ? siege.start.split("T") : [];
-    if (siege.start) { const [h, m] = time.split(":").map(Number); live = ptDate(day, h, m).getTime() > Date.now() - 24 * 3600 * 1000; }   // hides itself a day after the siege
-    if (!live) return "";
-    return `<div class="next siege"><div class="muted">Abyss Siege</div><div class="big">${esc(dayNice(day))} at <b>${evTimes(day, time)}</b></div>
-      <div class="muted">Every Thursday and Saturday. ${siege.count} signed up.</div>
-      <div class="row" style="margin-top:12px">${siege.hasCharacter ? `<button class="btn ${siege.signedUp ? "" : "primary"}" id="sgsu">${siege.signedUp ? "Withdraw" : "Sign up"}</button>` : ""}<button class="btn" id="sgsee">See the groups</button></div></div>`;
-  };
+  // The Calendar shows events officers post, Abyss Siege (every Thursday and Saturday), and Ludra runs: the ones you're in,
+  // plus any with open spots (the server leaves out full runs you're not in). Several raids on one day share one line. Everyone can look; only officers can add, change or delete events.
+  const me = state.me, cfg = state.cfg, admin = !!me.isAdmin;
+  let events = [], month = new Date(), selDay = null, formFor = null; month.setDate(1);
+  const load = async () => { const e = await api("/api/events"); events = e.data.events || []; };
   const cname = (k) => (cfg.content.find((c) => c.key === k) || {}).name || "";
-  const evForm = (ev) => `<div class="form"><input type="text" id="et" maxlength="80" placeholder="Event title (e.g. Transcendence Night)" value="${esc(ev ? ev.title : "")}">
-      <div class="row"><input type="date" id="ed" style="flex:1" value="${esc(ev ? ev.day : selDay || "")}"><input type="time" id="etm" style="flex:1" value="${esc(ev ? ev.time : "19:00")}"></div>
-      <select id="ec"><option value="">No specific dungeon</option>${cfg.content.map((c) => `<option value="${c.key}" ${ev && ev.content === c.key ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
-      <input type="text" id="en" maxlength="200" placeholder="Note (optional)" value="${esc(ev ? ev.note : "")}"></div>`;
-  const readForm = (root) => ({ title: root.querySelector("#et").value, day: root.querySelector("#ed").value, time: root.querySelector("#etm").value, content: root.querySelector("#ec").value, note: root.querySelector("#en").value });
+  const isRaid = (e) => e.kind === "ludra";
+  const kindOf = (e) => e.kind === "ludra" ? "raid" : e.kind === "siege" ? "siege" : "event";
+  const KIND = { event: "Event", raid: "Raid", siege: "Abyss Siege" };
+  const rcls = (e) => isRaid(e) && !e.mine ? "open" : "";
+  const spots = (n) => `${n} spot${n === 1 ? "" : "s"} left`;
+  const longDay = (k) => new Date(k + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const form = (ev) => `<div class="lc-form" id="lcform">
+      <div class="lc-fh"><h3>${ev ? "Edit event" : "New event"}</h3><button type="button" class="lc-x" id="lcclose" aria-label="Close">&times;</button></div>
+      <label>Title<input type="text" id="et" maxlength="80" placeholder="Transcendence night" value="${esc(ev ? ev.title : "")}"></label>
+      <div class="lc-two"><label>Date<input type="date" id="ed" value="${esc(ev ? toLocalInput(ev.day, ev.time).day : selDay || nowPT().slice(0, 10))}"></label><label>Time (${esc(myAbbr())})<input type="time" id="etm" value="${esc(ev ? toLocalInput(ev.day, ev.time).time : "19:00")}"></label></div>
+      <label>Dungeon<select id="ec"><option value="">None</option>${cfg.content.map((c) => `<option value="${c.key}" ${ev && ev.content === c.key ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>
+      <label>Note<input type="text" id="en" maxlength="200" placeholder="Optional" value="${esc(ev ? ev.note : "")}"></label>
+      <p class="lc-err" id="lcerr" role="alert"></p>
+      <div class="lc-fa">${ev ? `<button type="button" class="btn bad" id="lcdel">Delete</button>` : ""}<span></span><button type="button" class="btn" id="lccancel">Cancel</button><button type="button" class="btn primary" id="lcsave">${ev ? "Save" : "Add to calendar"}</button></div></div>`;
+  const readForm = () => { const q = (s) => el.querySelector(s).value, at = q("#ed") && q("#etm") ? fromLocalInput(q("#ed"), q("#etm")) : { day: q("#ed"), time: q("#etm") };
+    return { title: q("#et"), day: at.day, time: at.time, content: q("#ec"), note: q("#en") }; };
+  const card = (e) => `<div class="lc-ev ${kindOf(e)} ${rcls(e)}">
+      <div class="lc-t"><b>${zoneTime(ptAt(e.day, e.time), MYZ, true)}</b><small>${esc(zoneAbbr(ptAt(e.day, e.time), MYZ))}</small></div>
+      <div class="lc-b"><span class="lc-k">${isRaid(e) ? (e.mine ? "Your raid" : "Open raid &middot; " + spots(e.open)) : KIND[kindOf(e)]}</span><b>${esc(e.title)}</b>${e.content && !isRaid(e) ? `<small>${esc(cname(e.content))}</small>` : ""}${e.note ? `<small>${esc(e.note)}</small>` : ""}</div>
+      <div class="lc-a">${e.mine ? '<span class="lc-in">You\'re in</span>' : ""}${e.kind ? `<button type="button" class="btn small" data-gotab="${e.kind}">Open</button>` : admin ? `<button type="button" class="btn small" data-ee="${e.id}">Edit</button>` : ""}</div></div>`;
   const draw = () => {
     const y = month.getFullYear(), m = month.getMonth(), first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate();
     const now = nowPT(), today = now.slice(0, 10);
-    const upcoming = events.filter((e) => e.day + "T" + e.time >= now).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time));
-    const nxt = upcoming.find((e) => e.kind !== "siege");
-    let cells = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<div class="dow">${d}</div>`).join("");
-    for (let i = 0; i < lead; i++) cells += "<div></div>";
+    const upcoming = events.filter((e) => e.day + "T" + e.time >= now);
+    let cells = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<div class="lc-dow">${d}</div>`).join("");
+    for (let i = 0; i < lead; i++) cells += '<div class="lc-pad"></div>';
     for (let d = 1; d <= dim; d++) {
-      const k = iso(new Date(y, m, d)), evs = events.filter((e) => e.day === k), away = vacs.filter((v) => v.start <= k && k <= v.end).length;
-      cells += `<button class="day ${evs.length ? "hasev" : ""} ${k === today ? "today" : ""} ${k === selDay ? "sel" : ""}" data-k="${k}">${d}${evs.slice(0, 2).map((e) => `<span class="evchip">${fmt12(e.time).replace(":00", "")} ${esc(e.title)}</span>`).join("")}${evs.length > 2 ? `<span class="evchip">+${evs.length - 2} more</span>` : ""}${away ? `<span class="cnt">${away}</span>` : ""}</button>`;
+      const k = iso(new Date(y, m, d)), evs = events.filter((e) => e.day === k);
+      // one line per event; the day's raids share one line ("Ludra × 3"), solid if you're in one, outlined if they're all open
+      const raids = evs.filter(isRaid), anyMine = raids.some((e) => e.mine);
+      const chip = (e) => `<span class="lc-chip ${kindOf(e)} ${rcls(e)} ${e.mine ? "mine" : ""}"><i>${fmt12(e.time).replace(":00", "")}</i>${esc(e.title)}</span>`;
+      const chips = evs.filter((e) => !isRaid(e)).map(chip);
+      if (raids.length === 1) chips.push(chip(raids[0]));
+      if (raids.length > 1) chips.push(`<span class="lc-chip raid ${anyMine ? "mine" : "open"}"><i>${fmt12(raids[0].time).replace(":00", "")}</i>Ludra &times; ${raids.length}${anyMine ? "" : ` &middot; ${raids.reduce((a, e) => a + (e.open || 0), 0)} open`}</span>`);
+      const dots = [...evs.filter((e) => !isRaid(e)).map((e) => `<i class="${kindOf(e)}"></i>`), ...(raids.length ? [`<i class="raid ${anyMine ? "" : "open"}"></i>`] : [])];
+      cells += `<button type="button" class="lc-day ${k === today ? "today" : ""} ${k === selDay ? "sel" : ""} ${k < today ? "past" : ""} ${evs.length ? "has" : ""}" data-k="${k}"><span class="n">${d}</span>
+        ${chips.slice(0, 3).join("")}${chips.length > 3 ? `<span class="lc-more">+${chips.length - 3} more</span>` : ""}
+        ${evs.length ? `<span class="lc-dots">${dots.slice(0, 3).join("")}${dots.length > 3 ? "<b>+</b>" : ""}</span>` : ""}</button>`;
     }
-    const shown = selDay ? events.filter((e) => e.day === selDay) : upcoming.slice(0, 8);
-    const evRow = (e) => `<div class="evrow" id="e${e.id}"><div class="when">${esc(dayNice(e.day))}<small>${evTimes(e.day, e.time)}</small></div><div style="flex:1"><b>${esc(e.title)}</b>${e.content ? ` <span class="chip">${esc(cname(e.content))}</span>` : ""}<div class="muted">${esc(e.note)}</div></div>
-      ${e.kind ? `<div class="acts">${e.mine ? '<span class="chip">You\'re in</span>' : ""}<button class="btn small" data-gotab="${e.kind}">Open ${e.kind === "siege" ? "Siege" : "Ludra"}</button></div>`
-        : me.isAdmin ? `<div class="acts"><button class="btn small" data-ee="${e.id}">Edit</button><button class="btn small bad" data-ed="${e.id}">Delete</button></div>` : ""}</div>`;
-    el.innerHTML = `<h2>Calendar</h2><div class="sub" style="margin-bottom:14px">Everything ${esc(brand())} has planned. Times show Pacific and Eastern.</div><div class="homewrap calwrap"><div class="homemain">
-      ${siegeCard()}
-      ${nxt ? `<div class="next"><div class="muted">Next up</div><div class="big">${esc(nxt.title)}</div><div>${esc(dayNice(nxt.day))} at <b>${evTimes(nxt.day, nxt.time)}</b> ${nxt.content ? "&middot; " + esc(cname(nxt.content)) : ""}</div>${nxt.note ? `<div class="muted">${esc(nxt.note)}</div>` : ""}</div>`
-        : `<div class="next"><div class="muted">Next up</div><div class="big">Nothing scheduled yet</div><div class="muted">${me.isAdmin ? "Add the first event on the right." : "Officers will post events here."}</div></div>`}
-      <div class="home"><div class="cal"><div class="calhead"><button class="btn small" id="pm">&lsaquo;</button><b>${first.toLocaleString("en-US", { month: "long", year: "numeric" })}</b><button class="btn small" id="nm">&rsaquo;</button></div><div class="calgrid" id="cg">${cells}</div>
-          <div class="muted" style="margin-top:10px;font-size:12px">Red bars are events. Small orange numbers are members on vacation.</div></div>
-        <div><div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h3>${selDay ? esc(dayNice(selDay)) : "Upcoming"}</h3>${selDay ? '<button class="btn small" id="allv">Show upcoming</button>' : ""}</div>
-          ${shown.length ? shown.map(evRow).join("") : `<div class="muted">${selDay ? "Nothing planned that day." : "No upcoming events."}</div>`}</div>
-        ${me.isAdmin ? `<div class="panel" id="addpanel"><h3 style="margin-bottom:10px">Add an event</h3>${evForm(null)}<p><button class="btn primary" id="addev">Add to calendar</button></p></div>` : ""}</div></div></div></div>`;
-    el.querySelector("#pm").onclick = () => { month = new Date(y, m - 1, 1); draw(); };
-    el.querySelector("#nm").onclick = () => { month = new Date(y, m + 1, 1); draw(); };
-    el.querySelector("#cg").onclick = (e) => { const t = e.target.closest(".day"); if (t) { selDay = selDay === t.dataset.k ? null : t.dataset.k; draw(); } };
-    const sgsee = el.querySelector("#sgsee"); if (sgsee) sgsee.onclick = () => goTab("siege");
-    const sgsu = el.querySelector("#sgsu");
-    if (sgsu) sgsu.onclick = async () => {
-      sgsu.disabled = true;
-      const r = await api("/api/siege/signup", { method: siege.signedUp ? "DELETE" : "POST", body: {} });
-      if (!r.ok) { toast(r.data.error || "Could not update"); sgsu.disabled = false; return; }
-      siege = { start: r.data.start, count: r.data.count, signedUp: r.data.me.signedUp, hasCharacter: r.data.me.hasCharacter };
-      toast(siege.signedUp ? `You're signed up for Abyss Siege. Grouping up begins: ${siege.start ? evTimes(...siege.start.split("T")) : "TBD"}` : "You withdrew from Abyss Siege"); draw();
-    };
-    const allv = el.querySelector("#allv"); if (allv) allv.onclick = () => { selDay = null; draw(); };
-    el.querySelectorAll("[data-gotab]").forEach((b) => (b.onclick = () => goTab(b.dataset.gotab)));   // Ludra runs and sieges are changed on their own pages
-    const add = el.querySelector("#addev");
-    if (add) add.onclick = async () => {
-      const r = await api("/api/events", { method: "POST", body: readForm(el.querySelector("#addpanel")) });
-      if (r.ok) { toast("Event added"); events = r.data.events; draw(); } else toast(r.data.error || "Could not add");
-    };
-    el.querySelectorAll("[data-ed]").forEach((b) => (b.onclick = async () => { if (confirm("Delete this event?")) { await api("/api/events/" + b.dataset.ed, { method: "DELETE" }); toast("Deleted"); await load(); draw(); } }));
-    el.querySelectorAll("[data-ee]").forEach((b) => (b.onclick = () => {
-      const ev = events.find((x) => String(x.id) === b.dataset.ee), row = el.querySelector("#e" + ev.id);
-      row.style.display = "block"; row.innerHTML = evForm(ev) + '<div class="acts" style="margin-top:8px"><button class="btn small good" id="sv">Save</button><button class="btn small" id="cn">Cancel</button></div>';
-      row.querySelector("#cn").onclick = draw;
-      row.querySelector("#sv").onclick = async () => { const r = await api("/api/events/" + ev.id, { method: "PUT", body: readForm(row) }); if (r.ok) { toast("Updated"); await load(); draw(); } else toast(r.data.error || "Could not save"); };
-    }));
+    const list = selDay ? events.filter((e) => e.day === selDay) : upcoming.slice(0, 5);
+    const groups = {}; list.forEach((e) => (groups[e.day] = groups[e.day] || []).push(e));
+    const side = Object.keys(groups).length ? Object.entries(groups).map(([k, evs]) => `<div class="lc-group">${selDay ? "" : `<h4>${k === today ? "Today" : esc(longDay(k))}</h4>`}${evs.map(card).join("")}</div>`).join("")
+      : `<p class="lc-empty">${selDay ? "Nothing planned this day." : "Nothing coming up yet."}${admin && selDay ? "" : admin ? " Add the first event." : " Officers post events here, and Ludra runs show up while they have open spots."}</p>`;
+    el.innerHTML = `<div class="lc">
+      <div class="lr-phead lc-head"><div><h2>Calendar</h2><p class="sub">Legion events, Abyss Siege, your raids and raids with open spots. Times are Pacific, with Eastern underneath.</p></div>
+        ${admin ? `<button type="button" class="btn primary" id="lcnew">+ New event</button>` : ""}</div>
+      ${formFor !== null ? form(formFor || null) : ""}
+      <div class="lc-wrap">
+        <section class="lc-cal" aria-label="Month">
+          <div class="lc-mh"><button type="button" class="lc-nav" id="pm" aria-label="Previous month">&lsaquo;</button><h3>${first.toLocaleString("en-US", { month: "long", year: "numeric" })}</h3><button type="button" class="lc-nav" id="nm" aria-label="Next month">&rsaquo;</button>
+            ${y !== new Date().getFullYear() || m !== new Date().getMonth() ? '<button type="button" class="lc-today" id="tm">Today</button>' : ""}
+            </div>
+          <div class="lc-grid" id="cg">${cells}</div>
+          <div class="lc-legend" aria-label="What the colors mean">
+            <div><i class="event"></i><span><b>Event</b>Posted by the officers for the whole legion.</span></div>
+            <div><i class="siege"></i><span><b>Abyss Siege</b>Every Thursday and Saturday. Sign up on the Siege page.</span></div>
+            <div><i class="raid"></i><span><b>Your raid</b>A Ludra run you signed up for.</span></div>
+            <div><i class="raid open"></i><span><b>Open raid</b>A Ludra run with spots left. Open it to join. Full runs you're not in stay hidden.</span></div>
+            <div><i class="mine"></i><span><b>You're in</b>You're signed up for it.</span></div>
+          </div>
+        </section>
+        <aside class="lc-side" aria-label="${selDay ? "Day" : "Coming up"}">
+          <div class="lc-sh"><h3>${selDay ? (selDay === today ? "Today" : esc(dayNice(selDay))) : "Coming up"}</h3>${selDay ? '<button type="button" id="allv">Show coming up</button>' : ""}</div>
+          ${side}
+          ${admin && selDay && selDay >= today ? `<button type="button" class="btn lc-addday" id="lcaddday">+ Add an event on ${esc(dayNice(selDay))}</button>` : ""}
+        </aside>
+      </div></div>`;
+    const on = (sel, f) => { const b = el.querySelector(sel); if (b) b.onclick = f; };
+    on("#pm", () => { month = new Date(y, m - 1, 1); draw(); });
+    on("#nm", () => { month = new Date(y, m + 1, 1); draw(); });
+    on("#tm", () => { month = new Date(); month.setDate(1); draw(); });
+    el.querySelector("#cg").onclick = (e) => { const t = e.target.closest(".lc-day"); if (t) { selDay = selDay === t.dataset.k ? null : t.dataset.k; draw(); } };
+    on("#allv", () => { selDay = null; draw(); });
+    const openForm = (ev) => { formFor = ev; draw(); const f = el.querySelector("#lcform"); f.scrollIntoView({ block: "nearest", behavior: "smooth" }); f.querySelector("#et").focus(); };
+    on("#lcnew", () => openForm(false));
+    on("#lcaddday", () => openForm(false));
+    on("#lcclose", () => { formFor = null; draw(); });
+    on("#lccancel", () => { formFor = null; draw(); });
+    on("#lcsave", async () => {
+      const b = el.querySelector("#lcsave"); b.disabled = true;
+      const r = formFor ? await api("/api/events/" + formFor.id, { method: "PUT", body: readForm() }) : await api("/api/events", { method: "POST", body: readForm() });
+      b.disabled = false;
+      if (!r.ok) { el.querySelector("#lcerr").textContent = r.data.error || "That didn't work. Try again."; return; }
+      toast(formFor ? "Event updated" : "Event added"); const d = readForm().day; formFor = null; await load(); selDay = d; month = new Date(d + "T12:00:00"); month.setDate(1); draw();
+    });
+    on("#lcdel", async () => { if (!confirm("Delete this event? Everyone stops seeing it.")) return; await api("/api/events/" + formFor.id, { method: "DELETE" }); toast("Event deleted"); formFor = null; await load(); draw(); });
+    el.querySelectorAll("[data-ee]").forEach((b) => (b.onclick = () => openForm(events.find((x) => String(x.id) === b.dataset.ee))));
+    el.querySelectorAll("[data-gotab]").forEach((b) => (b.onclick = () => goTab(b.dataset.gotab)));   // raids are changed on the Ludra page
   };
   await load(); draw();
 }
@@ -1276,8 +1681,8 @@ function inkFor(hex) {
 async function viewHome(el) {
   const me = state.me, c = me.character;
   el.innerHTML = '<div class="lh"><div class="muted">Loading...</div></div>';
-  const [pr, ev, va, lu, sg, ro, mem] = await Promise.all([api("/api/profile/me"), api("/api/events"), api("/api/vacations"), api("/api/ludra"), api("/api/siege/summary"), api("/api/roster"),
-    me.isAdmin ? api("/api/admin/members") : Promise.resolve({ ok: false, data: {} })]);
+  const [pr, ev, va, lu, sg, ro, mem, lk] = await Promise.all([api("/api/profile/me"), api("/api/events"), api("/api/vacations"), api("/api/ludra"), api("/api/siege/summary"), api("/api/roster"),
+    me.isAdmin ? api("/api/admin/members") : Promise.resolve({ ok: false, data: {} }), api("/api/looks")]);
   if (!el.isConnected) return;
   const prof = pr.ok ? pr.data.profile : null, banners = pr.ok ? pr.data.banners : [];
   const today = nowPT().slice(0, 10), nowKey = nowPT();
@@ -1291,8 +1696,8 @@ async function viewHome(el) {
     : `background-image:url('/new/assets/${esc(banners[prof.banner] || "menu-aion3")}.webp')`;
 
   // where they stand in the legion by gear score
-  const twice = (ro.data.roster || []).filter((x) => !x.alt && !x.alliance).sort((x, y) => (y.itemLevel || 0) - (x.itemLevel || 0));
-  const place = twice.findIndex((x) => x.me) + 1;
+  const legion = (ro.data.roster || []).filter((x) => !x.alt && !x.alliance).sort((x, y) => (y.itemLevel || 0) - (x.itemLevel || 0));
+  const place = legion.findIndex((x) => x.me) + 1;
   const tags = [esc(c.className), "Level " + esc(c.level ?? "?"), c.role === "leader" ? '<span class="lh-tg lead">Legion leader</span>' : c.role === "officer" ? '<span class="lh-tg off">Officer</span>' : "",
     c.top10 ? '<span class="lh-tg gold">Top 10</span>' : "", me.alliance ? "Alliance" : ""].filter(Boolean).map((t) => t.startsWith("<span") ? t : `<span class="lh-tg">${t}</span>`).join("");
 
@@ -1311,15 +1716,24 @@ async function viewHome(el) {
       <span class="lh-acts">${siege.hasCharacter ? `<button class="btn small ${siege.signedUp ? "" : "primary"}" type="button" id="lhsg">${siege.signedUp ? "Withdraw" : "Sign up"}</button>` : ""}<button class="btn small" type="button" id="lhsgsee">See the groups</button></span></div>`;
   };
 
-  // next up, with a countdown
-  const nxt = events.find((e) => e.day + "T" + e.time >= nowKey && e.kind !== "siege");   // the siege has its own line above
+  // Needs you: one line per thing waiting on you; the box hides when there's nothing
+  const siegeNeed = () => {
+    if (!siege || !siege.hasCharacter || siege.signedUp || !siege.start) return "";
+    const [day, time] = siege.start.split("T"), [h, m] = time.split(":").map(Number);
+    if (ptDate(day, h, m).getTime() < Date.now()) return "";
+    return `<div class="lh-need"><span class="dot"></span><span class="tx"><b>Sign up for Abyss Siege</b> ${esc(dayNice(day))} at ${evTimes(day, time)} &middot; ${siege.count} signed up</span><button class="btn small primary" type="button" id="lhsg">Sign up</button></div>`;
+  };
+  const appNeed = !me.isAdmin || !pend.length ? "" : `<div class="lh-need"><span class="dot"></span><span class="tx"><b>${pend.length} waiting for approval</b> ${pend.slice(0, 3).map((m) => `${esc(m.character.name)} (${esc(m.character.className)})`).join(", ")}${pend.length > 3 ? ` and ${pend.length - 3} more` : ""}</span><button class="btn small" type="button" id="lhrev">Review</button></div>`;
+
+  // the next thing on the calendar, with a countdown (shown at the top of This week)
+  const nxt = events.find((e) => e.day + "T" + e.time >= nowKey && (e.kind !== "ludra" || e.mine));   // an open raid you're not in isn't "next up" for you
   const cname = (k) => (state.cfg.content.find((x) => x.key === k) || {}).name || "";
   const nextTile = nxt ? (() => {
     const [h, m] = nxt.time.split(":").map(Number), at = ptDate(nxt.day, h, m);
     const longDay = new Date(nxt.day + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
-    return `<div class="lh-big">${esc(nxt.title)}</div><p class="lh-when">${esc(longDay)} &middot; ${zoneTime(at, "America/Los_Angeles", true, true)}<small>${zoneTime(at, "America/New_York", true, true)}${nxt.content ? " &middot; " + esc(cname(nxt.content)) : ""}</small></p>
-      <div class="lh-cd" data-at="${at.getTime()}" aria-label="Time until it starts"><div><b>0</b><span>Days</span></div><div><b>00</b><span>Hours</span></div><div><b>00</b><span>Min</span></div></div>`;
-  })() : `<div class="lh-big">Nothing yet</div><p class="lh-quiet">${me.isAdmin ? "Add the next event on the Calendar." : "Officers will post the next event soon."}</p>`;
+    return `<div class="lh-next"><div class="nx"><span class="lh-lbl acc">Next up</span><div class="lh-big">${esc(nxt.title)}</div><p class="lh-when">${esc(longDay)} &middot; ${zoneTime(at, "America/Los_Angeles", true, true)} &middot; ${zoneTime(at, "America/New_York", true, true)}</p></div>
+      <div class="lh-cd" data-at="${at.getTime()}" aria-label="Time until it starts"><div><b>0</b><span>Days</span></div><div><b>00</b><span>Hours</span></div><div><b>00</b><span>Min</span></div></div></div>`;
+  })() : `<div class="lh-next"><div class="nx"><span class="lh-lbl acc">Next up</span><p class="lh-quiet">${me.isAdmin ? "Nothing planned yet. Add the next event on the Calendar." : "Nothing planned yet. Officers will post the next event soon."}</p></div></div>`;
 
   // your next Ludra run: the first upcoming run you're on a team for, or waiting in line for
   const runs = lu.ok ? lu.data.runs || [] : [];
@@ -1347,8 +1761,21 @@ async function viewHome(el) {
   // this week: today and the next six days
   const days = [...Array(7)].map((_, i) => addDays(today, i)).map((k, i) => {
     const evs = events.filter((e) => e.day === k), d = new Date(k + "T12:00:00");
-    return `<div class="lh-day ${i ? "" : "today"}"><div class="dh"><b>${i ? d.toLocaleDateString("en-US", { weekday: "short" }) : "Today"}</b><span>${d.getDate()}</span></div>${evs.map((e) => `<div class="lh-ev${e.mine ? " mine" : ""}">${esc(e.title)}<small>${fmt12(e.time)} PT</small></div>`).join("")}</div>`;
+    const off = away.filter((v) => v.start <= k && v.end >= k);
+    return `<div class="lh-day ${i ? "" : "today"} ${evs.length || off.length ? "" : "empty"}"><div class="dh"><b>${i ? d.toLocaleDateString("en-US", { weekday: "short" }) : "Today"}</b><span>${d.getDate()}</span></div>${evs.map((e) => `<div class="lh-ev k-${e.kind === "ludra" ? "raid" : e.kind === "siege" ? "siege" : "event"}${e.kind === "ludra" && !e.mine ? " open" : ""}${e.mine ? " mine" : ""}${e === nxt ? " next" : ""}">${esc(e.title)}<small>${fmt12(e.time)} PT</small></div>`).join("")}${off.slice(0, 2).map((v) => `<div class="lh-off">${esc(v.name)} away</div>`).join("")}${off.length > 2 ? `<div class="lh-off">+${off.length - 2} more away</div>` : ""}</div>`;
   }).join("");
+
+  // Best Look: the current top 3 (or the best so far while nobody has enough votes)
+  const looks = lk.ok ? lk.data.looks || [] : [];
+  const top3 = (looks.some((x) => x.winner) ? looks.filter((x) => x.winner) : looks).slice(0, 3);
+  const lookTile = top3.length ? `<div class="lh-looks">${top3.map((x) => `<div class="lh-lk"><span class="rk">${x.rank}</span><i class="lh-lkpic"><img src="/api/looks/${encodeURIComponent(x.id)}/photo?v=${encodeURIComponent(x.v || "")}" alt="" onerror="this.remove()"><span>${esc((x.name || "?").slice(0, 1))}</span></i><div><b class="${x.winner ? "gname2" : ""}">${esc(x.name)}${x.isMe ? " (you)" : ""}</b><small>${esc(x.className || "")}</small></div><span class="sc">${x.count ? x.avg.toFixed(1) : "-"}<small>${x.count} vote${x.count === 1 ? "" : "s"}</small></span></div>`).join("")}</div>`
+    : `<div class="lh-big">No looks yet</div><p class="lh-quiet">Post a screenshot of your character and let the legion rate it.</p>`;
+  // badges are on hold: a "coming soon" chip where your pinned badges would show
+  const badgeRow = '<div class="lh-badges"><span class="soon-chip">Badges · Coming soon</span></div>';
+  // the legion's faces: everyone's character picture, highest gear first
+  const faces = legion.slice(0, 28).map((x) => { const k = CLS[x.className] || ["?", "#999"];
+    return `<button type="button" class="lh-face ${x.me ? "me" : ""}" data-go="roster" style="--c:${k[1]}" title="${esc(x.name)} · ${esc(x.className || "")} · ${num(x.itemLevel)}"><i>${x.image ? `<img src="${esc(x.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span>${esc((x.name || "?").slice(0, 1))}</span></i><b>${esc(x.name)}</b></button>`; }).join("");
+  const avgIl = legion.length ? Math.round(legion.reduce((a, x) => a + (x.itemLevel || 0), 0) / legion.length) : 0;
 
   const picture = c.image ? `<img src="${esc(c.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
   el.innerHTML = `<div class="lh" style="--acc:${acc};--acc-ink:${inkFor(acc)}">
@@ -1360,21 +1787,22 @@ async function viewHome(el) {
           <span class="lh-lbl acc">Welcome back</span>
           <h1 class="lh-name ${nameCls(c)}">${esc(c.name)}</h1>
           <div class="lh-tags">${tags}</div>
-          <div class="lh-nums"><div><span class="lh-lbl">Gear score</span><b>${num(c.itemLevel)}</b></div><div><span class="lh-lbl">Battle power</span><b>${num(c.combatPower)}</b></div>${place && !me.alliance ? `<div><span class="lh-lbl">Legion rank</span><b>#${place}</b></div>` : ""}</div>
+          ${badgeRow}
+          <div class="lh-acts2">${prof ? `<a class="btn" href="/u/${encodeURIComponent(prof.slug)}">View my profile</a>` : ""}<span class="lh-fresh">${c.refreshedAt ? "Updated " + ago(c.refreshedAt) + " &middot; " : ""}<button type="button" id="lhref">Refresh</button></span></div>
         </div>
-        <div class="lh-side">
-          ${prof ? `<a class="btn" href="/u/${encodeURIComponent(prof.slug)}">View my profile</a>` : ""}
-          <span class="lh-fresh">${c.refreshedAt ? "Updated " + ago(c.refreshedAt) + " &middot; " : ""}<button type="button" id="lhref">Refresh</button></span>
+        <div class="lh-side lh-stats">
+          <div class="lh-nums"><div><span class="lh-lbl">Gear score</span><b>${num(c.itemLevel)}</b></div><div><span class="lh-lbl">Battle power</span><b>${num(c.combatPower)}</b></div>${place && !me.alliance ? `<div><span class="lh-lbl">Legion rank</span><b>#${place}</b><small>of ${legion.length}</small></div>` : ""}</div>
         </div>
       </div>
     </section>
-    ${oline}${siegeLine()}
-    <div class="lh-tiles">
-      <section class="lh-tile" style="--d:1"><div class="lh-th"><h3>Next up</h3><button type="button" data-go="calendar">Calendar</button></div>${nextTile}<button class="btn small" type="button" data-go="${nxt ? "calendar" : "calendar"}">${me.isAdmin && !nxt ? "Add an event" : "See the calendar"}</button></section>
-      <section class="lh-tile" style="--d:2"><div class="lh-th"><h3>Your next Ludra run</h3><button type="button" data-go="ludra">All runs</button></div>${ludraTile}<button class="btn small" type="button" data-go="ludra">Open Ludra</button></section>
-      <section class="lh-tile" style="--d:3"><div class="lh-th"><h3>Away this week</h3><button type="button" data-go="vacation">Vacations</button></div>${awayTile}<button class="btn small" type="button" data-go="vacation">Add my time away</button></section>
+    ${appNeed || siegeNeed() ? `<section class="lh-needs" aria-label="Needs you"><div class="lh-th"><h3>Needs you</h3></div>${siegeNeed()}${appNeed}</section>` : ""}
+    <section class="lh-week" aria-label="This week"><div class="lh-th"><h3>This week</h3>${away.length ? `<span class="lh-meta">${away.length} away</span>` : ""}<button type="button" data-go="calendar">Calendar</button></div>${nextTile}<div class="lh-days">${days}</div></section>
+    <div class="lh-tiles two">
+      <section class="lh-tile" style="--d:1"><div class="lh-th"><h3>Your next Ludra run</h3><button type="button" data-go="ludra">Ludra</button></div>${ludraTile}</section>
+      <section class="lh-tile" style="--d:2"><div class="lh-th"><h3>Best Look top 3</h3><button type="button" data-go="looks">Best Look</button></div>${lookTile}</section>
     </div>
-    <section class="lh-week" aria-label="This week"><div class="lh-th"><h3>This week</h3><button type="button" data-go="calendar">Full calendar</button></div><div class="lh-days">${days}</div></section>
+    <section class="lh-legion lh-bweek" aria-label="Badges"><div class="lh-th"><h3>Badges</h3><span class="soon-chip">Coming soon</span></div><p class="lh-quiet">Badges for raids, Best Look and the Top 10 are on the way.</p></section>
+    <div class="lh-band ticker" aria-hidden="true"><div class="track">${(() => { const one = ("Aion 2 <i class=\"x\">&times;</i> " + esc(String(state.cfg.server || "Israphel").split(" (")[0]) + " <i class=\"x\">&times;</i> ").repeat(14); return `<span>${one}</span><span>${one}</span>`; })()}</div></div>
   </div>`;
 
   el.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => goTab(b.dataset.go)));
@@ -1409,6 +1837,92 @@ async function viewHome(el) {
   }
 }
 
+/* ------------------------------------------------------------ officers: Leadership (only officers see this tab) */
+async function viewLeadership(el) {
+  let d = null, q = "", busy = false;
+  const load = async () => { const r = await api("/api/admin/leadership"); if (r.ok) d = r.data; else toast(r.data.error || "Could not load"); };
+  const draw = () => {
+    if (!d) { el.innerHTML = '<div class="muted">Could not load.</div>'; return; }
+    const t = d.todo, picked = d.members.filter((m) => m.top10);
+    const todo = [
+      t.pending ? `<div class="ld-todo warn"><b>${t.pending}</b><span>${t.pending === 1 ? "person is" : "people are"} waiting for approval</span><button class="btn small" data-go="members">Review</button></div>` : "",
+      t.gone.length ? `<div class="ld-todo bad"><b>${t.gone.length}</b><span>no longer in ${esc(brand())}: ${t.gone.slice(0, 4).map(esc).join(", ")}${t.gone.length > 4 ? ` and ${t.gone.length - 4} more` : ""}</span><button class="btn small" data-go="members">Review</button></div>` : "",
+      t.stale ? `<div class="ld-todo"><b>${t.stale}</b><span>character${t.stale === 1 ? "" : "s"} not updated in 2 weeks</span><button class="btn small" id="ldref">Refresh everyone</button></div>` : "",
+    ].join("");
+    const ok = (good, label, note) => `<div class="ld-hc ${good === true ? "ok" : good === false ? "no" : ""}"><i aria-hidden="true">${good === true ? "&#10003;" : good === false ? "!" : "&middot;"}</i><div><b>${label}</b><small>${note}</small></div></div>`;
+    const h = d.health;
+    const list = d.members.filter((m) => !q || (m.name || "").toLowerCase().includes(q)).sort((a, b) => (b.top10 - a.top10) || (b.itemLevel || 0) - (a.itemLevel || 0));
+    el.innerHTML = `<div class="lr-phead"><div><h2>Leadership</h2><div class="sub">Only officers can see this page. Everything an officer changes here or anywhere on the site is written to the activity log at the bottom.</div></div></div>
+      <div class="lr-sec"><h3>Needs attention</h3></div>
+      ${todo || '<div class="ld-todo ok"><b>&#10003;</b><span>Nothing needs you right now.</span></div>'}<div class="muted" id="ldnote" style="margin-top:6px"></div>
+      <div class="ld-two">
+        <div><div class="lr-sec"><h3>Leader and officers</h3><small>Order on the Roster</small></div>
+          <div class="ld-box">
+            <div class="ld-lead">${d.leader ? `<span class="lr-lbl">Legion leader</span><b>${esc(d.leader.name)}</b><small>${esc(d.leader.className || "")}</small>` : `<span class="lr-lbl">Legion leader</span><b class="muted">Not set</b>`}</div>
+            ${d.canSelectLeader && d.officers.length ? `<div class="ld-pick"><select id="ldlead" class="rs-sel" aria-label="Choose the leader">${d.officers.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join("")}</select><button class="btn small" id="ldmk">Make leader</button></div>` : ""}
+            <ol class="ld-offs">${d.officers.map((o, i) => `<li><span class="ld-n">${i + 1}</span><b>${esc(o.name)}</b><small>${esc(o.className || "")}</small>
+              <span class="ld-mv"><button type="button" data-mv="-1" data-id="${esc(o.id)}" ${i ? "" : "disabled"} aria-label="Move ${esc(o.name)} up">&uarr;</button><button type="button" data-mv="1" data-id="${esc(o.id)}" ${i < d.officers.length - 1 ? "" : "disabled"} aria-label="Move ${esc(o.name)} down">&darr;</button></span></li>`).join("") || '<li class="muted">No other officers with a character yet.</li>'}</ol>
+            <div class="muted ld-hint">Make someone an officer, or remove one, on the Members page.</div>
+          </div></div>
+        <div><div class="lr-sec"><h3>Site check</h3><small>Before going public, everything should be green</small></div>
+          <div class="ld-box ld-health">
+            ${ok(h.discord, "Discord sign-in", h.discord ? "Set up" : "Not set up yet")}
+            ${ok(!h.devLogin, "Test sign-in", h.devLogin ? "On. Turn DEV_LOGIN off on a public server" : "Off")}
+            ${ok(h.approval, "New members", h.approval ? "Need an officer's approval" : "Get in without approval")}
+            ${ok(h.legion === "XOXO", "Legion name", esc(h.legion))}
+            ${ok(h.database === "Postgres", "Database", h.database === "Postgres" ? "Postgres" : "Local test file (fine on a PC, not for the live site)")}
+            ${ok(h.https, "Secure address", h.https ? "https" : "Not https yet")}
+            ${ok(h.secretKey, "Secret key", h.secretKey ? "Set" : "Not set. Sign-ins reset when the server restarts")}
+            ${ok(null, "Badges", h.badges ? "On" : "Coming soon")}
+          </div></div>
+      </div>
+      <div class="lr-sec"><h3>Hall of Fame Top 10</h3><small>${picked.length} of 10 picked. They get the gold border.</small></div>
+      <div class="ld-box"><input type="search" class="rs-q" id="ldq" placeholder="Find a member" aria-label="Find a member" value="${esc(q)}">
+        <div class="ld-t10">${list.map((m) => `<button type="button" class="ld-m ${m.top10 ? "on" : ""}" data-t10="${esc(m.id)}" aria-pressed="${m.top10}"><b>${esc(m.name)}</b><small>${esc(m.className || "")} &middot; ${num(m.itemLevel)}</small><span>${m.top10 ? "Top 10 &#10003;" : "Add"}</span></button>`).join("") || '<div class="muted">Nobody matches.</div>'}</div></div>
+      <div class="lr-sec"><h3>Activity log</h3><small>Officer changes from the last ${d.logDays} days</small></div>
+      <div class="ld-box ld-log">${d.log.length ? d.log.map((x) => `<div class="ld-li"><span><b>${esc(x.who)}</b> ${esc(x.what)}</span><small title="${esc(new Date(x.at * 1000).toLocaleString())}">${esc(ago(x.at))}</small></div>`).join("") : '<div class="muted">Nothing yet. Approvals, officer changes, Top 10 picks, removed photos and the like show up here.</div>'}</div>`;
+    el.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => goTab(b.dataset.go)));
+    const qi = el.querySelector("#ldq");
+    qi.oninput = () => { q = qi.value.trim().toLowerCase(); const pos = qi.selectionStart; draw(); const n = el.querySelector("#ldq"); n.focus(); n.setSelectionRange(pos, pos); };
+    const mk = el.querySelector("#ldmk");
+    if (mk) mk.onclick = async () => {
+      const sel = el.querySelector("#ldlead"), nm = sel.options[sel.selectedIndex].text;
+      if (!confirm(`Make ${nm} the legion leader?`)) return;
+      const r = await api("/api/leader", { method: "POST", body: { id: sel.value } });
+      toast(r.ok ? `${nm} is now the leader` : r.data.error || "Could not change"); await load(); draw();
+    };
+    el.querySelectorAll("[data-mv]").forEach((b) => (b.onclick = async () => {
+      b.disabled = true;
+      const r = await api("/api/officers/move", { method: "POST", body: { id: b.dataset.id, dir: +b.dataset.mv } });
+      if (!r.ok) toast(r.data.error || "Could not move them");
+      await load(); draw();
+    }));
+    el.querySelectorAll("[data-t10]").forEach((b) => (b.onclick = async () => {
+      const m = d.members.find((x) => x.id === b.dataset.t10); if (!m) return;
+      if (!m.top10 && picked.length >= 10 && !confirm("10 people are already picked. Add one more anyway?")) return;
+      b.disabled = true;
+      const r = await api(`/api/admin/members/${encodeURIComponent(m.id)}/${m.top10 ? "untop10" : "top10"}`, { method: "POST", body: {} });
+      if (!r.ok) toast(r.data.error || "Could not change");
+      await load(); draw();
+    }));
+    const rf = el.querySelector("#ldref");
+    if (rf) rf.onclick = async () => {
+      if (busy) return; busy = true; rf.disabled = true;
+      const note = el.querySelector("#ldnote"); let since, total; const skip = [];
+      for (;;) {
+        const r = await api("/api/admin/legion-check", { method: "POST", body: { since, total, skip } });
+        if (!r.ok) { toast(r.data.error || "The refresh stopped"); break; }
+        since = r.data.since; total = r.data.total; skip.push(...r.data.failed);
+        note.textContent = `Updated ${Math.max(0, total - r.data.left)} of ${total}...`;
+        if (r.data.left <= 0) break;
+      }
+      toast(skip.length ? `Done. ${skip.length} could not be updated.` : "Everyone is up to date.");
+      busy = false; await load(); draw();
+    };
+  };
+  await load(); draw();
+}
+
 /* ------------------------------------------------------------ officers: members */
 async function viewMembers(el) {
   const draw = async () => {
@@ -1429,7 +1943,7 @@ async function viewMembers(el) {
         <td><div class="acts">${m.character && m.status !== "approved" ? `${m.legionOk ? "" : `<button class="btn small good" data-a="approve_alliance" data-id="${esc(m.discordId)}">Approve as alliance</button>`}<button class="btn small good" data-a="approve" data-id="${esc(m.discordId)}">${m.legionOk ? "Approve" : "Approve as " + esc(brand())}</button>` : ""}
         ${m.character && m.status === "pending" ? `<button class="btn small bad" data-a="reject" data-id="${esc(m.discordId)}">Reject</button>` : ""}
         ${m.character ? `<button class="btn small" data-a="refresh" data-id="${esc(m.discordId)}">Refresh</button>${m.isLeader ? "" : `<button class="btn small" data-a="unlink" data-id="${esc(m.discordId)}">Unlink</button><button class="btn small" data-a="${m.alliance ? "unalliance" : "alliance"}" data-id="${esc(m.discordId)}">${m.alliance ? "Make " + esc(brand()) : "Make alliance"}</button>`}` : ""}
-        ${m.isLeader ? '<span class="muted">Pass leadership on the Roster tab to change this.</span>' : `<button class="btn small" data-a="${m.isAdmin ? "demote" : "promote"}" data-id="${esc(m.discordId)}">${m.isAdmin ? "Remove officer" : "Make officer"}</button>`}${m.isAdmin && !m.isLeader ? `<button class="btn small" data-a="${m.hideOfficer ? "show_officer" : "hide_officer"}" data-id="${esc(m.discordId)}" title="${m.hideOfficer ? "Show them in the Officers section of the Roster" : "Keep every officer power but show as a normal member on the Roster"}">${m.hideOfficer ? "Show as officer" : "Hide from Officers list"}</button>` : ""}</div></td></tr>${m.alts.map((a) => altRow(m, a)).join("")}`;
+        ${m.isLeader ? '<span class="muted">Legion leader</span>' : `<button class="btn small" data-a="${m.isAdmin ? "demote" : "promote"}" data-id="${esc(m.discordId)}">${m.isAdmin ? "Remove officer" : "Make officer"}</button>`}${m.isAdmin && !m.isLeader ? `<button class="btn small" data-a="${m.hideOfficer ? "show_officer" : "hide_officer"}" data-id="${esc(m.discordId)}" title="${m.hideOfficer ? "Show them in the Officers section of the Roster" : "Keep every officer power but show as a normal member on the Roster"}">${m.hideOfficer ? "Show as officer" : "Hide from Officers list"}</button>` : ""}</div></td></tr>${m.alts.map((a) => altRow(m, a)).join("")}`;
     };
     el.innerHTML = `<h2>Members</h2><div class="sub">${pend.length ? `<b>${pend.length}</b> waiting for approval. ` : "Nobody is waiting for approval. "}Check that the Discord name matches the character before approving. The site cannot prove who owns a character.
       ${gone ? ` <b class="warnt">${gone} character${gone === 1 ? " is" : "s are"} no longer in ${esc(brand())}.</b>` : ""}</div>
@@ -1487,21 +2001,32 @@ boot();
 
 /* ------------------------------------------------------------ Best Look event */
 async function viewLooks(el) {
-  let looks = [], entered = false, top = 3, minVotes = 10;
+  let looks = [], entered = false, top = 3, minVotes = 10, rd = {};
   const me = state.me, admin = me.isAdmin;
-  const load = async () => { const r = await api("/api/looks"); looks = r.data.looks || []; entered = !!r.data.entered; top = r.data.top || 3; minVotes = r.data.minVotes || 10; };
+  const load = async () => { const r = await api("/api/looks"); looks = r.data.looks || []; entered = !!r.data.entered; top = r.data.top || 3; minVotes = r.data.minVotes || 10; rd = r.data; };
   const draw = () => {
     const avg = (x) => (x.count ? x.avg.toFixed(1) : "-");
-    el.innerHTML = `<h2>Best Look</h2><div class="sub">Show off your character. Rate everyone else's look from 1 to 5. The ${top} highest rated looks get a hot purple Best Look border and a hot purple name, and the ranking updates as votes come in. A look needs at least ${minVotes} ratings before it can take a spot.</div>
-      ${entered ? "" : `<div class="lookup"><div><b>Enter your look</b><div class="muted">Pick a screenshot of your character, then crop it the way you want it shown. Any size is fine.</div></div>
-        <label class="btn primary" id="lkpick">Choose photo<input type="file" id="lkfile" accept="image/*" hidden></label></div>`}
-      ${looks.length ? `<div class="lookgrid">${looks.map((x) => `<div class="look ${x.winner ? "win" : ""}" data-id="${esc(x.id)}">
+    const top3 = looks.slice(0, 3), rest = looks.slice(3);
+    const podium = top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3;
+    const card = (x, pod) => `<div class="look ${x.winner ? "win" : ""} ${pod ? "pod" : ""} ${pod && x.rank === 1 ? "first" : ""}" data-id="${esc(x.id)}">
         <img src="/api/looks/${encodeURIComponent(x.id)}/photo?v=${x.v}" alt="${esc(x.name)}" loading="lazy">
-        <div class="lname ${x.winner ? "gname2" : ""}">${esc(x.name)}</div>
-        ${x.winner ? `<div class="lbadge">Best Look #${x.rank}</div>` : ""}
+        ${pod ? `<span class="prk">${x.rank}</span>` : ""}
+        <div class="lname ${x.winner ? "gname2" : ""}">${esc(x.name)}${x.isMe ? " (you)" : ""}</div>
+        ${x.winner && !pod ? `<div class="lbadge">Best Look #${x.rank}</div>` : ""}
         ${x.isMe ? "" : `<div class="lrate">${[5, 4, 3, 2, 1].map((n) => `<button type="button" class="${x.myVote === n ? "on" : ""}" data-v="${n}" aria-label="Rate ${n}">${n}</button>`).join("")}</div>`}
         <div class="lfoot"><span><b>${avg(x)}</b> <span class="muted">${x.count ? `from ${x.count} rating${x.count === 1 ? "" : "s"}` : "no ratings yet"}${x.count < minVotes ? ` &middot; needs ${minVotes - x.count} more to qualify` : ""}</span></span>${admin ? `<button type="button" class="lrm" data-rm="1">Remove</button>` : ""}</div>
-      </div>`).join("")}</div>` : '<div class="muted" style="margin-top:18px">Nobody has entered yet. Be the first.</div>'}`;
+      </div>`;
+    const left = rd.roundLeft || 0, days = Math.floor(left / 86400), hrs = Math.floor(left / 3600);
+    const inTxt = days >= 2 ? `in ${days} days` : hrs >= 2 ? `in ${hrs} hours` : "very soon";
+    const past = rd.past || [];
+    el.innerHTML = `<div class="lk-head"><div><h2>Best Look</h2><div class="sub">Show off your character and rate everyone else's look from 1 to 5. The ranking updates as votes come in, and a look needs at least ${minVotes} ratings to take a top spot. Every ${rd.roundDays || 14} days it starts over: the ${top} best looks earn the Best Look badge, then all photos and ratings clear so everyone can enter a new look.</div></div>
+      <div class="lk-round"><span class="muted">This round ends</span><b>${esc(rd.roundEnd || "")}</b><span class="muted">${inTxt}</span><span class="soon-chip" title="Top 3 of every round are saved now and get the badge when badges go live.">Best Look badge &middot; Coming soon</span></div></div>
+      ${entered ? "" : `<div class="lookup"><div><b>Enter your look</b><div class="muted">Pick a screenshot of your character, then crop it the way you want it shown. Any size is fine.</div></div>
+        <label class="btn primary" id="lkpick">Choose photo<input type="file" id="lkfile" accept="image/*" hidden></label></div>`}
+      ${looks.length ? `<div class="sec pod-sec">Top ${Math.min(3, looks.length)} right now</div>
+        <div class="podium n${Math.min(3, looks.length)}">${podium.map((x) => card(x, true)).join("")}</div>
+        ${rest.length ? `<div class="sec pod-sec">Everyone else</div><div class="lookgrid">${rest.map((x) => card(x)).join("")}</div>` : ""}` : '<div class="muted" style="margin-top:18px">Nobody has entered yet. Be the first.</div>'}
+      ${past.length ? `<div class="sec pod-sec">Last round's top ${past.length}</div><div class="lk-past">${past.map((x) => `<div class="lk-pw">${x.hasPhoto ? `<img src="/api/looks/past/${encodeURIComponent(rd.pastEnd)}/${x.place}/photo" alt="" loading="lazy">` : "<i></i>"}<span class="prk">${x.place}</span><div><b>${esc(x.name)}</b><small>${(+x.avg).toFixed(1)} from ${x.count} ratings</small></div></div>`).join("")}</div>` : ""}`;
     const f = el.querySelector("#lkfile");
     if (f) f.onchange = async () => {
       const file = f.files[0]; f.value = ""; if (!file) return;
@@ -1509,7 +2034,7 @@ async function viewLooks(el) {
       const blob = await cropPhoto(file); if (!blob) return;
       const btn = el.querySelector("#lkpick"); btn.classList.add("busy"); btn.firstChild.textContent = "Uploading...";
       const fd = new FormData(); fd.append("photo", blob, "look.jpg");
-      let r; try { const resp = await fetch("/api/looks", { method: "POST", headers: { "X-Requested-With": "twice-hub" }, body: fd }); r = { ok: resp.ok, data: await resp.json().catch(() => ({})) }; } catch (e) { r = { ok: false, data: { error: "Upload failed. Check your connection." } }; }
+      let r; try { const resp = await fetch("/api/looks", { method: "POST", headers: { "X-Requested-With": "xoxo-hub" }, body: fd }); r = { ok: resp.ok, data: await resp.json().catch(() => ({})) }; } catch (e) { r = { ok: false, data: { error: "Upload failed. Check your connection." } }; }
       if (!r.ok) { toast(r.data.error || "Upload failed"); draw(); return; }
       toast("You're in. Good luck!"); await load(); draw();
     };

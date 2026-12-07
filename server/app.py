@@ -1,4 +1,4 @@
-"""XOXO Aion 2 legion hub (TWICE in game) - Discord sign-in, Aion 2 main-character claim, availability, needs, teams, vacations.
+"""XOXO Aion 2 legion hub - Discord sign-in, Aion 2 main-character claim, availability, needs, teams, vacations.
 
 Run locally:  python app.py   (see README.md for Discord setup)
 """
@@ -39,7 +39,7 @@ DISCORD_CLIENT_ID = os.environ.get("DISCORD_CLIENT_ID", "")
 DISCORD_CLIENT_SECRET = os.environ.get("DISCORD_CLIENT_SECRET", "")
 REDIRECT_URI = os.environ.get("DISCORD_REDIRECT_URI", "http://localhost:5000/auth/callback")
 ADMIN_IDS = {x.strip() for x in os.environ.get("ADMIN_DISCORD_IDS", "").split(",") if x.strip()}
-LEGION_NAME = os.environ.get("LEGION_NAME", "TWICE")   # the legion's in-game name, used to check membership
+LEGION_NAME = os.environ.get("LEGION_NAME", "XOXO")   # the legion's in-game name, used to check membership
 DISCORD_INVITE = os.environ.get("DISCORD_INVITE", "")       # the XOXO Discord invite link, for "Join our Discord" on the Aion 2 page
 BRAND = os.environ.get("SITE_BRAND", "XOXO")              # the name people see on the site
 SERVER_ID = int(os.environ.get("AION_SERVER_ID", "2201"))      # Israphel
@@ -137,6 +137,10 @@ CREATE TABLE IF NOT EXISTS looks(
   discord_id TEXT PRIMARY KEY, photo TEXT, created_at INTEGER);
 CREATE TABLE IF NOT EXISTS look_votes(
   voter TEXT, target TEXT, score INTEGER, PRIMARY KEY(voter, target));
+CREATE TABLE IF NOT EXISTS officer_log(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, actor TEXT, actor_name TEXT, what TEXT);
+CREATE TABLE IF NOT EXISTS look_rounds(
+  round_end TEXT, place INTEGER, discord_id TEXT, name TEXT, avg REAL, votes INTEGER, photo TEXT, PRIMARY KEY(round_end, place));
 CREATE TABLE IF NOT EXISTS vacations(
   id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT, start_date TEXT, end_date TEXT, note TEXT);
 CREATE TABLE IF NOT EXISTS profiles(
@@ -154,6 +158,9 @@ CREATE TABLE IF NOT EXISTS ludra_runs(
   created_by TEXT, result TEXT, repeated INTEGER DEFAULT 0, tbd INTEGER DEFAULT 0, created_at INTEGER);
 CREATE TABLE IF NOT EXISTS ludra_signups(
   run_id TEXT, discord_id TEXT, team INTEGER, joined_at INTEGER, PRIMARY KEY(run_id, discord_id));
+CREATE TABLE IF NOT EXISTS ludra_proofs(
+  run_id TEXT PRIMARY KEY, photo TEXT, note TEXT, submitted_by TEXT, created_at INTEGER, status TEXT,
+  reviewed_by TEXT, reviewed_at INTEGER, reason TEXT);
 CREATE TABLE IF NOT EXISTS siege_entries(
   siege TEXT, discord_id TEXT, status TEXT, created_at INTEGER, PRIMARY KEY(siege, discord_id));
 CREATE TABLE IF NOT EXISTS siege_plans(
@@ -247,7 +254,7 @@ def migrate_top10(c):
 
 
 def migrate_alliance(c):
-    """Members whose character is not in TWICE can join as alliance. Adds the flag to older databases."""
+    """Members whose character is not in the legion can join as alliance. Adds the flag to older databases."""
     if USE_PG:
         exists = c.execute("SELECT 1 FROM information_schema.columns WHERE table_name='users' AND column_name='alliance'").fetchone()
     else:
@@ -332,7 +339,8 @@ def csrf_guard():
             return jsonify(error="bad origin"), 403
         if request.method != "DELETE" and not request.is_json and request.content_length:
             # photo uploads are multipart; a custom header cannot be sent by a cross-site form, so it stands in for JSON
-            if request.path in ("/api/looks", "/api/profile/photos", "/api/profile/banner") and request.headers.get("X-Requested-With") == "twice-hub":
+            if (request.path in ("/api/looks", "/api/profile/photos", "/api/profile/banner") or re.fullmatch(r"/api/ludra/runs/[0-9a-f]{1,32}/proof", request.path)) \
+                    and request.headers.get("X-Requested-With") == "xoxo-hub":
                 return None
             return jsonify(error="json required"), 415
 
@@ -373,6 +381,24 @@ def need_admin(fn):
         return fn(*a, **k)
     wrapper.__name__ = fn.__name__
     return wrapper
+
+
+def who_name(did):
+    """Character name for a Discord id (Discord name if they have no character), for the officer log."""
+    r = db().execute("SELECT char_name, username FROM users WHERE discord_id=?", (did,)).fetchone()
+    return (r["char_name"] or r["username"] or "someone") if r else "someone"
+
+
+OFFICER_LOG_DAYS = 90
+
+
+def olog(what):
+    """Writes one line to the officer activity log on the Leadership tab ("<officer> <what>"). Kept for OFFICER_LOG_DAYS.
+    The caller commits."""
+    c, now = db(), int(time.time())
+    c.execute("INSERT INTO officer_log(at, actor, actor_name, what) VALUES(?,?,?,?)",
+              (now, g.user["discord_id"], g.user["char_name"] or g.user["username"] or "An officer", what))
+    c.execute("DELETE FROM officer_log WHERE at<?", (now - OFFICER_LOG_DAYS * 86400,))
 
 
 _throttle = {}
@@ -426,6 +452,42 @@ def nc_info(character_id):
         "level": p.get("characterLevel"), "combat_power": p.get("combatPower"), "legion": p.get("regionName") or "",
         "race_id": p.get("raceId"), "server_id": p.get("serverId"), "profile_image": p.get("profileImage"), "item_level": il,
     }
+
+
+NC_EQUIP = "https://aion2.plaync.com/api/character/equipment"
+NC_ICON = "https://assets.playnccdn.com/"
+GEAR_TTL = 1800             # a character's gear is fetched from Aion 2 at most every 30 minutes
+_gear_cache = {}
+_gear_asks = {}             # member id -> times of their recent fresh lookups
+
+
+def nc_gear(character_id):
+    """Equipped gear, skins, wings and pet from Aion 2, trimmed to what the roster shows. Returns dict or None."""
+    hit = _gear_cache.get(character_id)
+    if hit and time.time() - hit[0] < GEAR_TTL:
+        return hit[1]
+    r = requests.get(NC_EQUIP, params={"lang": "en-US", "region": REGION, "characterId": unquote(character_id), "serverId": SERVER_ID},
+                     headers=NC_HEADERS, timeout=10)
+    if r.status_code != 200:
+        return None
+    d = r.json()
+
+    def item(x):
+        if not isinstance(x, dict) or not x.get("name"):
+            return None
+        icon = x.get("icon") or ""
+        return {"name": x.get("name"), "grade": x.get("grade") or "", "icon": icon if icon.startswith(NC_ICON) else "",
+                "slot": x.get("slotPosName") or "", "pos": x.get("slotPos") or 0,
+                "enchant": x.get("enchantLevel") or 0, "exceed": x.get("exceedLevel") or 0, "level": x.get("level") or 0}
+    eq, pw = d.get("equipment") or {}, d.get("petwing") or {}
+    out = {"gear": sorted(filter(None, map(item, eq.get("equipmentList") or [])), key=lambda x: x["pos"]),
+           "skins": sorted(filter(None, map(item, eq.get("skinList") or [])), key=lambda x: x["pos"]),
+           "wing": item(pw.get("wing")), "wingSkin": item(pw.get("wingSkin")), "pet": item(pw.get("pet"))}
+    _gear_cache[character_id] = (time.time(), out)
+    if len(_gear_cache) > 500:          # keep the cache small: drop the oldest half
+        for k in sorted(_gear_cache, key=lambda k: _gear_cache[k][0])[:250]:
+            _gear_cache.pop(k, None)
+    return out
 
 
 def legion_ok(info):
@@ -573,7 +635,7 @@ def site_home():
 @app.route("/<path:p>")
 def site_file(p):
     parts = p.split("/")
-    if parts[0] == "server" or any(s.startswith(".") for s in parts):
+    if parts[0] == "server" or parts[:2] == ["new", "mockups"] or any(s.startswith(".") for s in parts):   # mockups are local drafts
         return "Not found", 404
     full = os.path.join(ROOT, *parts)
     if os.path.isdir(full):
@@ -665,7 +727,7 @@ CM_KINDS = ("pvp", "pve")
 
 def class_master_map():
     """discord id -> ['pvp', 'pve'] for the people an officer picked as a class master. A pick only counts while that person is
-    still an approved TWICE member of the class they were picked for."""
+    still an approved XOXO member of the class they were picked for."""
     if "class_masters" not in g:
         rows = db().execute(
             "SELECT cm.kind, cm.discord_id FROM class_masters cm JOIN users u ON u.discord_id=cm.discord_id "
@@ -708,7 +770,7 @@ def api_class_masters():
 @app.route("/api/class-masters", methods=["PUT"])
 @need_admin
 def api_class_masters_set():
-    """Officers choose who fills a class's PvP or PvE spot, or empty it with id null. Only TWICE members of that class can be chosen."""
+    """Officers choose who fills a class's PvP or PvE spot, or empty it with id null. Only XOXO members of that class can be chosen."""
     b = request.get_json(silent=True) or {}
     cls, kind, did = b.get("className"), b.get("kind"), b.get("id")
     if cls not in CLASS_ORDER or kind not in CM_KINDS or (did is not None and not isinstance(did, str)):
@@ -721,6 +783,7 @@ def api_class_masters_set():
     c.execute("DELETE FROM class_masters WHERE class_name=? AND kind=?", (cls, kind))
     if did:
         c.execute("INSERT INTO class_masters(class_name, kind, discord_id) VALUES(?,?,?)", (cls, kind, did))
+    olog(f"made {who_name(did)} the {kind} Class Master for {cls}" if did else f"cleared the {kind} Class Master for {cls}")
     c.commit()
     g.pop("class_masters", None)
     return jsonify(class_masters_state())
@@ -785,6 +848,8 @@ def api_leader_set():
         order = [lead["discord_id"]] + [r["discord_id"] for r in rest if r["discord_id"] != did]
         kv_set("officer_order", json.dumps(order))
     kv_set("leader_id", did)
+    olog(f"made {who_name(did)} the legion leader")
+    db().commit()
     g.pop("leadership", None)
     return jsonify(ok=True)
 
@@ -803,6 +868,8 @@ def api_officer_move():
     if 0 <= j < len(ids):
         ids[i], ids[j] = ids[j], ids[i]
         kv_set("officer_order", json.dumps(ids))
+        olog(f"moved {who_name(did)} {'up' if step < 0 else 'down'} in the officer order")
+        db().commit()
         g.pop("leadership", None)
     return jsonify(ok=True)
 
@@ -810,9 +877,9 @@ def api_officer_move():
 def roster_cards(everyone):
     """Approved members' cards: the leader, then the officers in the order officers set, then everyone else by item level (gear
     score), highest first. `everyone` adds the alliance members."""
-    only_twice = "" if everyone else " AND COALESCE(alliance, 0)=0"
+    only_legion = "" if everyone else " AND COALESCE(alliance, 0)=0"
     rows = db().execute(
-        "SELECT * FROM users WHERE char_id IS NOT NULL AND (status='approved' OR ?=0)" + only_twice +
+        "SELECT * FROM users WHERE char_id IS NOT NULL AND (status='approved' OR ?=0)" + only_legion +
         " ORDER BY COALESCE(item_level, 0) DESC, char_name", (1 if REQUIRE_APPROVAL else 0,)).fetchall()
     out = []
     for r in rows:
@@ -820,7 +887,7 @@ def roster_cards(everyone):
              "combatPower": r["combat_power"], "legion": r["legion"] or "", "image": r["profile_image"], "me": r["discord_id"] == g.user["discord_id"],
              "top10": bool(r["top10"]), "bestLook": r["discord_id"] in look_winners(), "alliance": bool(r["alliance"]),
              "classMaster": class_master_map().get(r["discord_id"], []), "role": role_of_row(r), "_id": r["discord_id"],
-             "profile": profile_slug(r)}
+             "profile": profile_slug(r), "cid": r["char_id"], "refreshedAt": r["refreshed_at"]}
         if g.user["is_admin"]:
             c["discord"] = r["username"]
             c["id"] = r["discord_id"]
@@ -829,7 +896,7 @@ def roster_cards(everyone):
                           "WHERE u.char_id IS NOT NULL AND (u.status='approved' OR ?=0)", (1 if REQUIRE_APPROVAL else 0,)).fetchall():
         c = {"name": r["char_name"], "className": r["class_name"], "level": r["level"], "itemLevel": r["item_level"],
              "combatPower": r["combat_power"], "legion": r["legion"] or "", "image": r["profile_image"], "me": r["discord_id"] == g.user["discord_id"],
-             "top10": False, "bestLook": False, "alt": True}
+             "top10": False, "bestLook": False, "alt": True, "cid": r["char_id"], "refreshedAt": r["refreshed_at"]}
         if g.user["is_admin"]:
             c["discord"] = r["username"]
         out.append(c)
@@ -859,6 +926,34 @@ def api_alliance_roster():
     return jsonify(roster=roster_cards(True), leadership=leadership_info())
 
 
+@app.route("/api/gear")
+@need_member
+def api_gear():
+    """What a roster character has equipped and wears. Only characters on the roster (approved mains and their alts)."""
+    cid = (request.args.get("cid") or "").strip()
+    approved = 1 if REQUIRE_APPROVAL else 0
+    known = cid and db().execute(
+        "SELECT 1 FROM users WHERE char_id=? AND (status='approved' OR ?=0) UNION "
+        "SELECT 1 FROM alts a JOIN users u ON u.discord_id=a.discord_id WHERE a.char_id=? AND (u.status='approved' OR ?=0)",
+        (cid, approved, cid, approved)).fetchone()
+    if not known:
+        return jsonify(error="That character is not on the roster."), 404
+    hit = _gear_cache.get(cid)
+    if not (hit and time.time() - hit[0] < GEAR_TTL):
+        # fresh lookups go to Aion 2: at most 20 a minute per member
+        mine = [t for t in _gear_asks.get(g.user["discord_id"], []) if time.time() - t < 60]
+        if len(mine) >= 20:
+            return jsonify(error="Slow down a little. Try again in a minute."), 429
+        _gear_asks[g.user["discord_id"]] = mine + [time.time()]
+    try:
+        out = nc_gear(cid)
+    except (requests.RequestException, ValueError):
+        out = None
+    if out is None:
+        return jsonify(error="Aion 2 didn't answer. Try again in a minute."), 502
+    return jsonify(out)
+
+
 @app.route("/api/claim", methods=["POST"])
 @need_login
 def api_claim():
@@ -876,7 +971,7 @@ def api_claim():
     if not info or not info["char_id"]:
         return jsonify(error="Character not found."), 404
     if not legion_ok(info):
-        # anyone on our server and faction can ask to join; the officer sees their legion and chooses alliance or TWICE when approving
+        # anyone on our server and faction can ask to join; the officer sees their legion and chooses alliance or XOXO when approving
         if not (info["server_id"] == SERVER_ID and info["race_id"] == RACE_ID) or not body.get("alliance"):
             return jsonify(ok=False, reason="not_in_legion", legion=info["legion"], name=info["char_name"])
     other = db().execute("SELECT discord_id FROM users WHERE char_id=?", (info["char_id"],)).fetchone() \
@@ -1020,7 +1115,10 @@ def api_alt_make_main(cid):
 @app.route("/api/alts/<path:cid>", methods=["DELETE"])
 @need_admin
 def api_alt_remove(cid):
+    a = db().execute("SELECT char_name, discord_id FROM alts WHERE char_id=?", (unquote(cid),)).fetchone()
     db().execute("DELETE FROM alts WHERE char_id=?", (unquote(cid),))
+    if a:
+        olog(f"removed the alt {a['char_name']} from {who_name(a['discord_id'])}")
     db().commit()
     return jsonify(ok=True)
 
@@ -1087,7 +1185,7 @@ def api_vacations():
     rows = db().execute(
         "SELECT v.*, u.char_name, u.username, u.class_name, u.top10 FROM vacations v JOIN users u USING(discord_id) "
         "WHERE v.end_date >= ?" + (" AND COALESCE(u.alliance, 0)=1" if u["alliance"] else "") + " ORDER BY v.start_date",
-        (date.today().isoformat(),)).fetchall()      # alliance members never see TWICE members' vacations
+        (date.today().isoformat(),)).fetchall()      # alliance members never see XOXO members' vacations
     return jsonify(vacations=[vac_json(r) for r in rows])
 
 
@@ -1149,19 +1247,22 @@ def api_events():
         db().commit()
     since = pacific_now().date().replace(day=1).isoformat()
     rows = db().execute("SELECT * FROM events WHERE day >= ? ORDER BY day, start_time", (since,)).fetchall()
-    # planned Ludra runs show too. They are changed on the Ludra page, so the Calendar can't edit them.
+    # Ludra runs show to the people signed up for them, and to everyone while they still have open spots (a full run you're not in stays hidden).
+    # They are changed on the Ludra page, so the Calendar can't edit them.
     me = g.user["discord_id"]
+    mine = my_ludra_runs(me, since)
     runs = [{"id": "ludra-" + r["id"], "kind": "ludra", "runId": r["id"], "title": "Ludra · " + ("Hard mode" if r["mode"] == "hard" else "Normal mode"),
              "day": r["day"], "time": r["start_time"], "content": "ludra_hard" if r["mode"] == "hard" else "ludra_normal",
-             "note": f"{len(placed)} of {LUDRA_SPOTS} signed up" + (f". {r['note']}" if r["note"] else ""), "mine": me in placed}
-            for r, placed in ludra_entries(since)]
+             "note": f"{len(placed)} of {LUDRA_SPOTS} signed up" + (f". {r['note']}" if r["note"] else ""), "mine": r["id"] in mine,
+             "open": max(0, LUDRA_SPOTS - len(placed))}
+            for r, placed in ludra_entries(since) if r["id"] in mine or len(placed) < LUDRA_SPOTS]
     # Abyss Siege every Thursday and Saturday. Changed on the Siege page.
     cur = siege_current()
     signed = siege_signed(cur, approved_members()) if cur else set()
     sieges = [{"id": "siege-" + k, "kind": "siege", "title": "Abyss Siege", "day": k, "time": siege_start(k).strftime("%H:%M"), "content": "",
                "note": f"{len(signed)} signed up" if k == cur else "Sign-ups open after the one before ends", "mine": k == cur and me in signed}
               for k in siege_upcoming(since=date.fromisoformat(since))]
-    out = sorted([event_json(r) for r in rows] + runs + sieges, key=lambda e: (e["day"], e["time"]))
+    out = sorted([{**event_json(r), "kind": "event"} for r in rows] + runs + sieges, key=lambda e: (e["day"], e["time"]))
     return jsonify(events=out)
 
 
@@ -1188,12 +1289,16 @@ def api_public_events():
     since = (pacific_now().date() - timedelta(days=1)).isoformat()
     rows = db().execute("SELECT id, title, day, start_time, content FROM events WHERE day >= ? ORDER BY day, start_time LIMIT 12",
                         (since,)).fetchall()
-    out = [{"id": r["id"], "game": "Aion 2", "title": r["title"], "day": r["day"], "time": r["start_time"],
+    out = [{"id": r["id"], "kind": "event", "game": "Aion 2", "title": r["title"], "day": r["day"], "time": r["start_time"],
             "content": names.get(r["content"] or "", "")} for r in rows]
-    # planned Ludra runs: just the mode, never who is in them
-    out += [{"id": "ludra-" + r["id"], "game": "Aion 2", "title": "Ludra Raid", "day": r["day"], "time": r["start_time"],
-             "content": "Hard mode" if r["mode"] == "hard" else "Normal mode"} for r, _ in ludra_entries(since)[:12]]
-    out += [{"id": "siege-" + k, "game": "Aion 2", "title": "Abyss Siege", "day": k, "time": siege_start(k).strftime("%H:%M"), "content": "Every Thu & Sat"}
+    # Ludra runs: ones with open spots, plus any the signed-in visitor is in. A full run they're not in stays hidden. Never who is in them.
+    u = current_user()
+    mine = my_ludra_runs(u["discord_id"] if u else None, since)
+    out += [{"id": "ludra-" + r["id"], "kind": "raid", "mine": r["id"] in mine, "open": max(0, LUDRA_SPOTS - len(placed)), "game": "Aion 2", "title": "Ludra Raid",
+             "day": r["day"], "time": r["start_time"], "content": ("Hard mode" if r["mode"] == "hard" else "Normal mode")
+             + ("" if r["id"] in mine else f" · {LUDRA_SPOTS - len(placed)} spot{'s' if LUDRA_SPOTS - len(placed) != 1 else ''} left")}
+            for r, placed in ludra_entries(since) if r["id"] in mine or len(placed) < LUDRA_SPOTS][:12]
+    out += [{"id": "siege-" + k, "kind": "siege", "game": "Aion 2", "title": "Abyss Siege", "day": k, "time": siege_start(k).strftime("%H:%M"), "content": "Every Thu & Sat"}
             for k in [k for k in siege_upcoming(days=15, since=pacific_now().date() - timedelta(days=1))
                       if siege_start(k) + timedelta(hours=SIEGE_OPEN_HOURS) > pacific_now()][:2]]
     out.sort(key=lambda e: (e["day"], e["time"]))
@@ -1220,6 +1325,34 @@ def admin_members():
         d["hideOfficer"] = bool(r["hide_officer"])
         out.append(d)
     return jsonify(members=out)
+
+
+@app.route("/api/admin/leadership")
+@need_admin
+def admin_leadership():
+    """Everything the officers-only Leadership tab shows: what needs doing, the leader and officer order, Hall of Fame picks,
+    whether the site is set up safely, and the officer activity log."""
+    c, now = db(), int(time.time())
+    lead, rest = leadership()
+    rows = c.execute("SELECT * FROM users WHERE char_id IS NOT NULL AND (status='approved' OR ?=0) ORDER BY char_name",
+                     (1 if REQUIRE_APPROVAL else 0,)).fetchall()
+    alts = c.execute("SELECT * FROM alts").fetchall()
+    stale = sum(1 for r in list(rows) + list(alts) if (r["refreshed_at"] or 0) < now - 14 * 86400)
+    gone = [r["char_name"] for r in rows if not r["alliance"] and not in_legion(r)]
+    pending = c.execute("SELECT COUNT(*) AS n FROM users WHERE status='pending' AND char_id IS NOT NULL").fetchone()["n"]
+    log = [{"at": r["at"], "who": r["actor_name"], "what": r["what"]}
+           for r in c.execute("SELECT at, actor_name, what FROM officer_log ORDER BY at DESC, id DESC LIMIT 80").fetchall()]
+    return jsonify(
+        todo={"pending": pending, "gone": gone, "stale": stale},
+        leader={"id": lead["discord_id"], "name": lead["char_name"], "className": lead["class_name"]} if lead else None,
+        officers=[{"id": r["discord_id"], "name": r["char_name"], "className": r["class_name"]} for r in rest],
+        canSelectLeader=not lead,
+        members=[{"id": r["discord_id"], "name": r["char_name"], "className": r["class_name"], "itemLevel": r["item_level"],
+                  "top10": bool(r["top10"]), "alliance": bool(r["alliance"])} for r in rows],
+        health={"discord": discord_configured(), "devLogin": DEV_LOGIN, "approval": REQUIRE_APPROVAL, "legion": LEGION_NAME,
+                "database": "Postgres" if USE_PG else "SQLite file", "https": REDIRECT_URI.startswith("https://"),
+                "secretKey": bool(os.environ.get("SECRET_KEY")), "badges": BADGES_LIVE},
+        log=log, logDays=OFFICER_LOG_DAYS)
 
 
 LEGION_CHECK_BATCH = 3      # a few lookups per request keeps each call well under the host's timeout
@@ -1255,6 +1388,7 @@ def admin_member_action(did, action):
     c = db()
     if not c.execute("SELECT 1 FROM users WHERE discord_id=?", (did,)).fetchone():
         return jsonify(error="not found"), 404
+    name_before = who_name(did)     # unlink clears the character name
     if did == leader_id() and action in ("demote", "unlink", "reject", "alliance", "approve_alliance", "hide_officer"):
         return jsonify(error="That is the leader. Leadership has to be passed to another officer first."), 400
     if action == "approve":
@@ -1287,6 +1421,12 @@ def admin_member_action(did, action):
             return jsonify(error="The Aion 2 character service did not answer."), 502
     else:
         return jsonify(error="unknown action"), 400
+    said = {"approve": "approved {}", "approve_alliance": "approved {} as alliance", "reject": "rejected {}", "unlink": "unlinked {}'s character",
+            "promote": "made {} an officer", "demote": "removed {} as officer", "alliance": "moved {} to alliance", "unalliance": f"moved {{}} to {BRAND}",
+            "hide_officer": "hid {} from the Officers list", "show_officer": "showed {} in the Officers list again",
+            "top10": "added {} to the Hall of Fame Top 10", "untop10": "took {} out of the Hall of Fame Top 10"}.get(action)
+    if said:
+        olog(said.format(name_before or who_name(did)))
     c.commit()
     return jsonify(ok=True)
 
@@ -1486,7 +1626,7 @@ def kv_set(k, v):
 SIEGE_DAYS = (3, 5)          # Thursday and Saturday (Monday is 0)
 SIEGE_TIME = "21:00"         # Pacific
 SIEGE_OPEN_HOURS = 1         # a siege stays the current one until an hour after it starts
-SIEGE_BUDDIES = 4            # people one member can ask to be grouped with (a party is 5)
+SIEGE_BUDDIES = 5            # people one member can ask to be grouped with
 SIEGE_AHEAD_DAYS = 42        # how far ahead sieges show on the Calendar
 
 
@@ -1717,6 +1857,16 @@ def siege_state(user, **extra):
         groups = build_siege([people[i] for i in signed], notes, {d: w for d, w in want.items() if d in signed})
     siege_notes(groups, people, {d: [b for b in w if b in signed] for d, w in want.items() if d in signed}, notes)
     placed = {i for g in groups for i in g["ids"]}
+    # your spot: which group you're in and who with (officers' saved groups, or the auto-built ones until they save)
+    spot = None
+    for n, grp in enumerate(groups):
+        if me in grp["ids"]:
+            spot = {"group": n + 1, "force": grp["force"], "final": bool(raw),
+                    "mates": [{"id": i, "name": people[i]["name"], "className": people[i]["className"], "itemLevel": people[i]["itemLevel"],
+                               "image": people[i].get("image")} for i in grp["ids"] if i != me]}
+    mine0 = prefs.get(me, {"buddies": []})["buddies"]
+    asked = sorted(({"id": d, "name": people[d]["name"], "className": people[d]["className"], "in": d in signed}
+                    for d, w in want.items() if me in w and d not in mine0 and d != me), key=lambda m: (m["name"] or "").lower())
 
     def card(i):
         # who they asked for, and whether that person asked for them too
@@ -1738,7 +1888,8 @@ def siege_state(user, **extra):
         "count": len(signed),
         "notes": notes,
         "me": {"signedUp": me in signed, "hasCharacter": bool(user["char_id"]), "className": user["class_name"], "auto": mine["auto"],
-               "buddies": [{"id": b, "name": people[b]["name"], "className": people[b]["className"], "in": b in signed} for b in mine["buddies"] if b in people]},
+               "buddies": [{"id": b, "name": people[b]["name"], "className": people[b]["className"], "in": b in signed} for b in mine["buddies"] if b in people],
+               "spot": spot, "asked": asked},
         "members": sorted(({"id": i, "name": m["name"], "className": m["className"]} for i, m in people.items() if i != me), key=lambda m: (m["name"] or "").lower()),
         "groups": [{"force": g["force"], "slots": [card(i) for i in g["ids"]] + [None] * (5 - len(g["ids"]))} for g in groups],
         "pool": sorted((card(i) for i in signed if i not in placed), key=by_il),
@@ -1797,7 +1948,7 @@ def api_siege_prefs():
         if isinstance(x, str) and x in people and x != me and x not in clean:
             clean.append(x)
     if len(clean) > SIEGE_BUDDIES:
-        return jsonify(error=f"You can pick up to {SIEGE_BUDDIES} people. A party is five."), 400
+        return jsonify(error=f"You can pick up to {SIEGE_BUDDIES} people."), 400
     c = db()
     c.execute("DELETE FROM siege_prefs WHERE discord_id=?", (me,))
     c.execute("INSERT INTO siege_prefs(discord_id, auto, buddies) VALUES(?,?,?)", (me, 1 if auto else 0, json.dumps(clean)))
@@ -1818,6 +1969,8 @@ def api_siege_time():
     if t and datetime.strptime(key + " " + t, "%Y-%m-%d %H:%M") + timedelta(hours=SIEGE_OPEN_HOURS) <= pacific_now():
         return jsonify(error="That time has already passed."), 400
     kv_set("siege_time:" + key, t if t and t != SIEGE_TIME else None)
+    olog(f"set the {key} siege to start at {t or SIEGE_TIME} Pacific")
+    db().commit()
     g.pop("siege_kv", None)
     return jsonify(siege_state(g.user))
 
@@ -2054,9 +2207,18 @@ def run_json(r, people, me, officer):
     def card(did, team):
         m = people[did]
         return {"id": did, "name": m["name"], "className": m["className"], "itemLevel": m["itemLevel"], "image": m["image"],
-                "part": m["part"], "team": team, "me": did == me}
+                "part": m["part"], "team": team, "me": did == me, "role": m.get("role"), "top10": m.get("top10", False), "bestLook": m.get("bestLook", False),
+                "level": m.get("level"), "combatPower": m.get("combatPower"), "legion": m.get("legion", ""), "alliance": m.get("alliance", False),
+                "clears": ludra_clears().get(did, {"normal": 0, "hard": 0})}
     by = people.get(r["created_by"])
-    return {"id": r["id"], "mode": r["mode"], "day": r["day"], "time": r["start_time"], "note": r["note"] or "",
+    pr = db().execute("SELECT submitted_by, created_at, status, reason, note FROM ludra_proofs WHERE run_id=?", (r["id"],)).fetchone()
+    proof = None
+    if pr:
+        sb = people.get(pr["submitted_by"])
+        proof = {"status": pr["status"], "by": sb["name"] if sb else "a former member", "at": pr["created_at"], "v": pr["created_at"],
+                 "reason": pr["reason"] or "", "note": pr["note"] or ""}
+    on_team = any(s["team"] and s["discord_id"] == me for s in rows)
+    return {"id": r["id"], "mode": r["mode"], "proof": proof, "canProve": on_team or r["created_by"] == me, "day": r["day"], "time": r["start_time"], "note": r["note"] or "",
             "weekly": bool(r["weekly"]), "tbd": bool(r["tbd"]), "lay": lay_of(r["lay"]), "result": r["result"],
             "by": {"id": r["created_by"], "name": by["name"] if by else "a former member"},
             "canManage": officer or r["created_by"] == me,
@@ -2080,11 +2242,13 @@ def ludra_state(**extra):
                  "me": {"id": me, "officer": officer, "hasCharacter": bool(mine), "part": mine["part"] if mine else None,
                         "itemLevel": mine["itemLevel"] if mine else 0},
                  "runs": [run_json(r, people, me, officer) for r in up],
-                 "past": [run_json(r, people, me, officer) for r in reversed(past)][:10]}, **extra)
+                 "past": [x for i, x in enumerate(run_json(r, people, me, officer) for r in reversed(past))
+                          if i < 10 or (x["proof"] and x["proof"]["status"] == "pending")]}, **extra)
 
 
-def run_fields(b):
-    """Checks a new or changed run. Returns (fields, None) or (None, the problem)."""
+def run_fields(b, keep=None):
+    """Checks a new or changed run. Returns (fields, None) or (None, the problem).
+    keep: the run being edited. Its own start time may be in the past, so the leader can still fix the post after it starts."""
     day, t = valid_date(b.get("day")), b.get("time")
     if not day or not valid_time(t):
         return None, "Pick a date and a start time."
@@ -2095,7 +2259,7 @@ def run_fields(b):
     if not lay:
         return None, "Give out all 10 spots in the team layout."
     start, now = datetime.strptime(day.isoformat() + " " + t, "%Y-%m-%d %H:%M"), pacific_now()
-    if start <= now:
+    if start <= now and not (keep and not keep["tbd"] and keep["day"] == day.isoformat() and keep["start_time"] == t):
         return None, "That time has already passed."
     if start > now + timedelta(days=LUDRA_AHEAD_DAYS):
         return None, f"Runs can be planned up to {LUDRA_AHEAD_DAYS} days ahead."
@@ -2159,7 +2323,7 @@ def api_ludra_edit(rid):
         c.execute("DELETE FROM ludra_runs WHERE id=?", (rid,))
         c.commit()
         return jsonify(ludra_state())
-    f, err = run_fields(request.get_json(silent=True) or {})
+    f, err = run_fields(request.get_json(silent=True) or {}, keep=r)
     if err:
         return jsonify(error=err), 400
     people = ludra_people()
@@ -2267,28 +2431,114 @@ def api_ludra_split(rid):
     return jsonify(ludra_state())
 
 
+def award_ludra(c, rid, by):
+    """A clear was accepted: the dragon for that run's mode grows for everyone who was on a team (it's made at their first clear).
+    Its date moves to now each time it grows, so it shows in Badges this week. Returns how many dragons grew."""
+    if not LUDRA_BADGES_LIVE:   # on hold: the clear still counts, the dragons are handed out from the counts later
+        return 0
+    run, people, now, grew = ludra_run(rid), ludra_people(), int(time.time()), 0
+    bid = "ludra_hard" if run["mode"] == "hard" else "ludra_normal"
+    g.pop("ludra_clears", None)
+    clears = ludra_clears()
+    for s in run_signups(rid):
+        did = s["discord_id"]
+        if not s["team"] or did not in people:
+            continue
+        if clears.get(did, {}).get(bid[6:], 0) > LUDRA_DRAGON_MAX:
+            continue   # already in its final form
+        c.execute("DELETE FROM badges WHERE discord_id=? AND badge=?", (did, bid))
+        c.execute("INSERT INTO badges(discord_id, badge, awarded_at, awarded_by) VALUES(?,?,?,?)", (did, bid, now, by))
+        grew += 1
+    return grew
+
+
 @app.route("/api/ludra/runs/<rid>/result", methods=["POST"])
 @need_member
 def api_ludra_result(rid):
-    """After the run: cleared or not. Cleared gives everyone who was on a team the Ludra cleared badge."""
+    """After the run, whoever made it (or an officer) can say it was not cleared. A clear needs proof an officer accepts."""
     r, bad = managed_run(rid)
     if bad:
         return bad
-    res = (request.get_json(silent=True) or {}).get("result")
-    if res not in ("cleared", "not"):
-        return jsonify(error="Bad request."), 400
+    if (request.get_json(silent=True) or {}).get("result") != "not":
+        return jsonify(error="Send a screenshot of the clear. An officer checks it, then the clear counts for everyone on the run."), 400
     if not is_started(r):
         return jsonify(error="You can say how it went once the run has started."), 400
-    c, given = db(), 0
-    c.execute("UPDATE ludra_runs SET result=? WHERE id=?", (res, rid))
-    if res == "cleared":
-        people = ludra_people()
-        for s in run_signups(rid):
-            if s["team"] and s["discord_id"] in people and not c.execute("SELECT 1 FROM badges WHERE discord_id=? AND badge='ludra'", (s["discord_id"],)).fetchone():
-                c.execute("INSERT INTO badges(discord_id, badge, awarded_at, awarded_by) VALUES(?,?,?,?)", (s["discord_id"], "ludra", int(time.time()), g.user["discord_id"]))
-                given += 1
+    c = db()
+    pr = c.execute("SELECT status FROM ludra_proofs WHERE run_id=?", (rid,)).fetchone()
+    if pr and pr["status"] in ("pending", "accepted"):
+        return jsonify(error="Proof of a clear was already sent for this run."), 409
+    c.execute("UPDATE ludra_runs SET result='not' WHERE id=?", (rid,))
     c.commit()
-    return jsonify(ludra_state(badges=given))
+    return jsonify(ludra_state())
+
+
+LUDRA_PROOF_NOTE = 160
+
+
+@app.route("/api/ludra/runs/<rid>/proof", methods=["POST"])
+@need_member
+def api_ludra_proof(rid):
+    """Someone on the run (or whoever made it) sends a screenshot of the clear. It waits for an officer."""
+    r, me = ludra_run(rid), g.user["discord_id"]
+    if not r:
+        return jsonify(error="That run is gone. Reload the page."), 404
+    if not is_started(r):
+        return jsonify(error="You can send proof once the run has started."), 400
+    c = db()
+    on_team = c.execute("SELECT 1 FROM ludra_signups WHERE run_id=? AND discord_id=? AND team > 0", (rid, me)).fetchone()
+    if not on_team and r["created_by"] != me:
+        return jsonify(error="Only people who were on this run can send proof."), 403
+    pr = c.execute("SELECT status FROM ludra_proofs WHERE run_id=?", (rid,)).fetchone()
+    if pr and pr["status"] in ("pending", "accepted"):
+        return jsonify(error="Proof was already sent for this run." if pr["status"] == "pending" else "This run is already cleared."), 409
+    if not throttle("ludra-proof:" + me, 10):
+        return jsonify(error="One moment, then try again."), 429
+    f = request.files.get("photo")
+    if not f:
+        return jsonify(error="Choose a screenshot first."), 400
+    photo = shrink_photo(f.read())
+    if not photo:
+        return jsonify(error="That file is not an image we can read. Try a JPG, PNG or WebP."), 400
+    note = clean_text(request.form.get("note"), LUDRA_PROOF_NOTE)
+    c.execute("DELETE FROM ludra_proofs WHERE run_id=?", (rid,))
+    c.execute("INSERT INTO ludra_proofs(run_id, photo, note, submitted_by, created_at, status) VALUES(?,?,?,?,?,?)",
+              (rid, photo, note, me, int(time.time()), "pending"))
+    c.execute("UPDATE ludra_runs SET result='pending' WHERE id=?", (rid,))
+    c.commit()
+    return jsonify(ludra_state(proofSent=rid))
+
+
+@app.route("/api/ludra/runs/<rid>/proof/photo")
+@need_member
+def api_ludra_proof_photo(rid):
+    r = db().execute("SELECT photo FROM ludra_proofs WHERE run_id=?", (rid,)).fetchone()
+    if not r or not r["photo"]:
+        return jsonify(error="no photo"), 404
+    return Response(base64.b64decode(r["photo"]), mimetype="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.route("/api/ludra/runs/<rid>/review", methods=["POST"])
+@need_admin
+def api_ludra_review(rid):
+    """Officers: accept the proof (everyone on the run gets the badge) or send it back with a reason."""
+    b, c = request.get_json(silent=True) or {}, db()
+    pr = c.execute("SELECT status FROM ludra_proofs WHERE run_id=?", (rid,)).fetchone()
+    if not ludra_run(rid) or not pr:
+        return jsonify(error="That proof is gone. Reload the page."), 404
+    if pr["status"] != "pending":
+        return jsonify(error="Another officer already checked this one."), 409
+    now, me = int(time.time()), g.user["discord_id"]
+    if b.get("ok") is True:
+        c.execute("UPDATE ludra_proofs SET status='accepted', reviewed_by=?, reviewed_at=? WHERE run_id=?", (me, now, rid))
+        c.execute("UPDATE ludra_runs SET result='cleared' WHERE id=?", (rid,))
+        given = award_ludra(c, rid, me)
+        c.commit()
+        return jsonify(ludra_state(badges=given, reviewed="accepted"))
+    reason = clean_text(b.get("reason"), 120) or "The screenshot doesn't show the clear."
+    c.execute("UPDATE ludra_proofs SET status='rejected', reason=?, reviewed_by=?, reviewed_at=? WHERE run_id=?", (reason, me, now, rid))
+    c.execute("UPDATE ludra_runs SET result=NULL WHERE id=?", (rid,))
+    c.commit()
+    return jsonify(ludra_state(reviewed="rejected"))
 
 
 def ludra_entries(since_day):
@@ -2299,6 +2549,14 @@ def ludra_entries(since_day):
     for s in c.execute("SELECT s.run_id, s.discord_id FROM ludra_signups s JOIN ludra_runs r ON r.id=s.run_id WHERE r.day >= ? AND s.team > 0", (since_day,)).fetchall():
         placed.setdefault(s["run_id"], set()).add(s["discord_id"])
     return [(r, placed.get(r["id"], set())) for r in runs]
+
+
+def my_ludra_runs(did, since_day):
+    """Ids of the runs someone signed up for (on a team or on the waitlist). A run only shows on calendars for the people in it."""
+    if not did:
+        return set()
+    return {r["run_id"] for r in db().execute(
+        "SELECT s.run_id FROM ludra_signups s JOIN ludra_runs r ON r.id=s.run_id WHERE s.discord_id=? AND r.day >= ?", (did, since_day)).fetchall()}
 
 
 LUDRA_REFRESH_BATCH = 3     # a few lookups per request keeps each call well under the host's timeout
@@ -2393,6 +2651,52 @@ Image.MAX_IMAGE_PIXELS = 60_000_000
 LOOK_MAX_BYTES = 280 * 1024
 LOOK_TOP = 3
 LOOK_MIN_VOTES = 10     # a look needs this many ratings before it can take a top spot, however high its average
+LOOK_ROUND_DAYS = 14    # Best Look starts over every 2 weeks
+LOOK_FIRST_END = datetime(2026, 12, 20, 21, 0)   # first round ends Sunday Dec 20, 9 PM Pacific; later ones every LOOK_ROUND_DAYS after
+
+
+def look_round_end(now=None):
+    """End of the round running at `now` (Pacific time, plain datetime)."""
+    now = now or pacific_now()
+    if now < LOOK_FIRST_END:
+        return LOOK_FIRST_END
+    n = (now - LOOK_FIRST_END).days // LOOK_ROUND_DAYS + 1
+    return LOOK_FIRST_END + timedelta(days=LOOK_ROUND_DAYS * n)
+
+
+def look_roll():
+    """Closes the round if its end has passed: the top 3 (with at least LOOK_MIN_VOTES ratings) are saved to look_rounds with
+    their photo, which is what earns the Best Look badge once badges are live. Then every photo and rating is cleared so
+    everyone can enter a new look. Runs lazily on the next Best Look request after the end."""
+    if g.get("look_rolled"):
+        return
+    g.look_rolled = True
+    end = look_round_end()
+    saved = kv_get("look_round_end")
+    if saved is None:
+        kv_set("look_round_end", end.isoformat())
+        db().commit()
+        return
+    if saved == end.isoformat():
+        return
+    c = db()
+    if not c.execute("SELECT 1 FROM look_rounds WHERE round_end=?", (saved,)).fetchone():
+        for x in look_standings():
+            if not x["winner"]:
+                continue
+            ph = c.execute("SELECT photo FROM looks WHERE discord_id=?", (x["id"],)).fetchone()
+            c.execute("INSERT INTO look_rounds(round_end, place, discord_id, name, avg, votes, photo) VALUES(?,?,?,?,?,?,?)",
+                      (saved, x["rank"], x["id"], x["name"], x["avg"], x["count"], ph["photo"] if ph else None))
+    c.execute("DELETE FROM look_votes")
+    c.execute("DELETE FROM looks")
+    kv_set("look_round_end", end.isoformat())
+    c.commit()
+    g.pop("look_winners", None)
+
+
+def look_past_winners():
+    """Discord ids that finished a round in the top 3. These earn the Best Look badge once BADGES_LIVE is on."""
+    return {r["discord_id"] for r in db().execute("SELECT discord_id FROM look_rounds").fetchall()}
 
 
 @app.errorhandler(413)
@@ -2466,10 +2770,29 @@ def look_winners():
 @need_member
 def api_looks():
     me = g.user["discord_id"]
+    look_roll()
     rows = look_standings()
+    end = look_round_end()
+    last = db().execute("SELECT round_end FROM look_rounds ORDER BY round_end DESC LIMIT 1").fetchone()
+    past = [{"place": r["place"], "id": r["discord_id"], "name": r["name"], "avg": r["avg"], "count": r["votes"], "hasPhoto": bool(r["photo"])}
+            for r in db().execute("SELECT place, discord_id, name, avg, votes, photo FROM look_rounds WHERE round_end=? ORDER BY place",
+                                  (last["round_end"],)).fetchall()] if last else []
     return jsonify(looks=[{"id": x["id"], "name": x["name"], "className": x["className"], "avg": x["avg"], "count": x["count"], "rank": x["rank"],
                            "winner": x["winner"], "isMe": x["id"] == me, "myVote": x["votes"].get(me, 0), "v": x["created"]} for x in rows],
-                   entered=any(x["id"] == me for x in rows), top=LOOK_TOP, minVotes=LOOK_MIN_VOTES)
+                   entered=any(x["id"] == me for x in rows), top=LOOK_TOP, minVotes=LOOK_MIN_VOTES,
+                   roundEnd=f"{end.strftime('%A, %b')} {end.day}, {end.hour % 12 or 12} {'PM' if end.hour >= 12 else 'AM'} Pacific",
+                   roundLeft=max(0, int((end - pacific_now()).total_seconds())), roundDays=LOOK_ROUND_DAYS,
+                   past=past, pastEnd=last["round_end"][:10] if last else None)
+
+
+@app.route("/api/looks/past/<rend>/<int:place>/photo")
+@need_member
+def api_look_past_photo(rend, place):
+    r = db().execute("SELECT photo FROM look_rounds WHERE round_end LIKE ? AND place=? ORDER BY round_end DESC LIMIT 1",
+                     (rend[:10] + "%", place)).fetchone()
+    if not r or not r["photo"]:
+        return jsonify(error="no photo"), 404
+    return Response(base64.b64decode(r["photo"]), mimetype="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @app.route("/api/looks/<did>/photo")
@@ -2485,9 +2808,10 @@ def api_look_photo(did):
 @need_member
 def api_look_upload():
     me = g.user["discord_id"]
+    look_roll()
     c = db()
     if c.execute("SELECT 1 FROM looks WHERE discord_id=?", (me,)).fetchone():
-        return jsonify(error="You already entered. Ask an officer to remove your photo if you want to upload a new one."), 409
+        return jsonify(error="You already entered this round. You can enter a new look after the reset, or ask an officer to remove this one."), 409
     f = request.files.get("photo")
     if not f:
         return jsonify(error="Choose a photo first."), 400
@@ -2511,6 +2835,7 @@ def api_look_vote(did):
         score = 0
     if score < 1 or score > 5:
         return jsonify(error="Pick 1 to 5."), 400
+    look_roll()
     c = db()
     if not c.execute("SELECT 1 FROM looks WHERE discord_id=?", (did,)).fetchone():
         return jsonify(error="That entry is gone."), 404
@@ -2524,6 +2849,8 @@ def api_look_vote(did):
 @need_admin
 def api_look_remove(did):
     c = db()
+    if c.execute("SELECT 1 FROM looks WHERE discord_id=?", (did,)).fetchone():
+        olog(f"removed {who_name(did)}'s Best Look photo")
     c.execute("DELETE FROM looks WHERE discord_id=?", (did,))
     c.execute("DELETE FROM look_votes WHERE target=?", (did,))
     c.commit()
@@ -2535,7 +2862,7 @@ def api_look_remove(did):
 # forever, even after the guild leaves a game. Anyone signed in can view a profile and like it once.
 PROFILE_SECTIONS = ("badges", "about", "games", "gallery")
 PROFILE_BANNERS = ("menu-aion3", "menu-wow", "menu-ow3", "menu-mc2", "about-culture", "texture-swirl")
-PROFILE_GAMES = {"aion2": "Aion 2", "wow": "World of Warcraft", "ow": "Overwatch", "mc": "Minecraft"}   # only games XOXO runs today
+PROFILE_GAMES = {"aion2": "Aion 2", "wow": "World of Warcraft", "ow": "Overwatch"}   # only games XOXO runs today (Minecraft is coming soon; saved picks stay in the data and show again once "mc" is back here)
 PROFILE_PHOTOS_MAX = 4
 CUSTOM_BANNER = -1          # "banner": -1 in a profile means the member's own uploaded banner
 BANNER_MAX_BYTES = 320 * 1024
@@ -2547,6 +2874,8 @@ BADGES = {
     "officer":     ("Officer", "epic", "shield", "Helped run the guild as an officer.", True),
     "classmaster": ("Class master", "epic", "sword", "Picked by the officers as a master of their class in Aion 2.", True),
     "siege":       ("Siege MVP", "epic", "castle", "Most valuable player of a fortress siege.", False),
+    "ludra_normal": ("Sky Dragon", "rare", "dragon", "Grows with every Normal Ludra clear. 10 clears for its final form.", False),
+    "ludra_hard":  ("Infernal Dragon", "epic", "dragon", "Grows with every Hard Ludra clear. 10 clears for its final form.", False),
     "ludra":       ("Ludra cleared", "rare", "sword", "Cleared Ludra with the legion in Aion 2.", False),
     "top10":       ("Top 10", "rare", "trophy", "Made the legion's top 10 in Aion 2.", True),
     "look":        ("Best Look", "rare", "crown", "Won a Best Look event vote.", True),
@@ -2626,8 +2955,48 @@ def profile_slug(row):
     return slug
 
 
+LUDRA_DRAGON_MAX = 10       # clears for a dragon's final form
+LUDRA_BADGES_LIVE = False   # the Ludra dragon badges are on hold ("coming soon"); accepted clears are still counted
+LUDRA_BADGE_IDS = ("ludra_normal", "ludra_hard")
+
+
+BADGES_LIVE = False   # all badges are on hold ("coming soon"): none are given, shown or handed out by officers until this is True
+
+
+def badge_live(bid):
+    return BADGES_LIVE and (LUDRA_BADGES_LIVE or bid not in LUDRA_BADGE_IDS)
+
+
+def ludra_clears():
+    """discord id -> {"normal": clears, "hard": clears}: accepted clears where they were on a team. Worked out once per request."""
+    if "ludra_clears" not in g:
+        out = {}
+        for r in db().execute("SELECT s.discord_id, r.mode, COUNT(*) AS n FROM ludra_signups s JOIN ludra_runs r ON r.id=s.run_id "
+                              "WHERE r.result='cleared' AND s.team > 0 GROUP BY s.discord_id, r.mode").fetchall():
+            out.setdefault(r["discord_id"], {"normal": 0, "hard": 0})[r["mode"] if r["mode"] == "hard" else "normal"] += r["n"]
+        g.ludra_clears = out
+    return g.ludra_clears
+
+
+def badge_json(bid, at, did):
+    """One badge for the page. The Ludra dragons also carry their mode, stage (1 to 10) and clear count, and get rarer as they grow."""
+    b = BADGES[bid]
+    out = {"id": bid, "name": b[0], "rarity": b[1], "icon": b[2], "about": b[3], "at": at}
+    if bid in ("ludra_normal", "ludra_hard"):
+        mode = bid[6:]
+        n = ludra_clears().get(did, {}).get(mode, 0)
+        tier = max(1, min(LUDRA_DRAGON_MAX, n))
+        out.update(mode=mode, tier=tier, clears=n, name=f"{b[0]} · Stage {tier}",
+                   rarity="legendary" if tier >= 7 else "epic" if tier >= 4 else "rare",
+                   about=f"{n} {'Hard' if mode == 'hard' else 'Normal'} Ludra {'clear' if n == 1 else 'clears'}. "
+                         + ("Final form reached." if tier >= LUDRA_DRAGON_MAX else f"{LUDRA_DRAGON_MAX - tier} more to its final form."))
+    return out
+
+
 def sync_badges(row):
     """Gives the badges someone has earned on the site. Badges are never taken away here: they stay after the guild moves on."""
+    if not BADGES_LIVE:
+        return
     did, now, c = row["discord_id"], int(time.time()), db()
     have = {r["badge"] for r in c.execute("SELECT badge FROM badges WHERE discord_id=?", (did,)).fetchall()}
     earned = set()
@@ -2639,12 +3008,15 @@ def sync_badges(row):
             earned.add(role)
         if row["top10"]:
             earned.add("top10")
-        if did in look_winners():
+        if did in look_winners() or did in look_past_winners():
             earned.add("look")
         if class_master_map().get(did):
             earned.add("classmaster")
     if row["created_at"] and now - row["created_at"] >= 365 * 86400:
         earned.add("year")
+    for mode, n in (ludra_clears().get(did, {}) if LUDRA_BADGES_LIVE else {}).items():   # runs cleared before the dragons existed
+        if n:
+            earned.add("ludra_" + mode)
     new = earned - have
     for b in new:
         c.execute("INSERT INTO badges(discord_id, badge, awarded_at, awarded_by) VALUES(?,?,?,?)", (did, b, now, "site"))
@@ -2686,8 +3058,7 @@ def profile_json(row):
     d = profile_data(row)
     owned = {r["badge"]: r["awarded_at"] for r in c.execute("SELECT badge, awarded_at FROM badges WHERE discord_id=?", (did,)).fetchall()}
     order = list(BADGES)
-    badges = [{"id": b, "name": BADGES[b][0], "rarity": BADGES[b][1], "icon": BADGES[b][2], "about": BADGES[b][3], "at": owned[b]}
-              for b in order if b in owned]
+    badges = [badge_json(b, owned[b], did) for b in order if b in owned and badge_live(b)]
     pins = [b for b in d["pins"] if b in owned][:PROFILE_PINS_MAX]
     if not pins and not d.get("pinsSet"):
         pins = [b["id"] for b in badges][:PROFILE_PINS_MAX]     # until they choose, show their best ones
@@ -2708,11 +3079,11 @@ def profile_json(row):
         "memberSince": row["created_at"], "tag": d["tag"], "bio": d["bio"], "banner": d["banner"], "acc": d["acc"],
         "customBanner": custom, "bannerY": d["bannerY"],
         "secs": d["secs"], "pins": pins, "games": {k: v for k, v in d["games"].items() if k in PROFILE_GAMES},
-        "links": {k: v for k, v in d["links"].items() if k in SOCIAL}, "photos": photos, "badges": badges,
+        "links": {k: v for k, v in d["links"].items() if k in SOCIAL}, "photos": photos, "badges": badges, "badgesLive": BADGES_LIVE,
         "likes": likes, "likers": likers, "liked": bool(c.execute("SELECT 1 FROM profile_likes WHERE liker=? AND target=?", (me, did)).fetchone()),
     }
     if out["canModerate"]:
-        out["badgeCatalog"] = [{"id": b, "name": v[0], "rarity": v[1], "auto": v[4]} for b, v in BADGES.items()]
+        out["badgeCatalog"] = [{"id": b, "name": v[0], "rarity": v[1], "auto": v[4]} for b, v in BADGES.items() if badge_live(b)]
     return out
 
 
@@ -2737,6 +3108,26 @@ def api_profile(slug):
     if not row:
         return jsonify(error="There's no member with that profile."), 404
     return jsonify(profile=profile_json(row), banners=PROFILE_BANNERS, games=PROFILE_GAMES)
+
+
+@app.route("/api/badges/week")
+@need_member
+def api_badges_week():
+    """Badges legion members earned in the last 7 days, newest first (for Home)."""
+    since = int(time.time()) - 7 * 86400
+    members = approved_members()
+    rows = db().execute("SELECT discord_id, badge, awarded_at FROM badges WHERE awarded_at>=? ORDER BY awarded_at DESC LIMIT 60", (since,)).fetchall()
+    out = []
+    for r in rows:
+        m, b = members.get(r["discord_id"]), BADGES.get(r["badge"])
+        if not m or not b or not badge_live(r["badge"]):
+            continue
+        bj = badge_json(r["badge"], r["awarded_at"], m["id"])
+        out.append({"id": m["id"], "name": m["name"], "className": m["className"], "image": m["image"], "me": m["id"] == g.user["discord_id"],
+                    "badge": r["badge"], "badgeName": bj["name"], "rarity": bj["rarity"], "icon": bj["icon"], "about": bj["about"], "at": r["awarded_at"],
+                    "mode": bj.get("mode"), "tier": bj.get("tier"),
+                    "slug": profile_slug(db().execute("SELECT * FROM users WHERE discord_id=?", (m["id"],)).fetchone())})
+    return jsonify(badges=out)
 
 
 @app.route("/api/profile", methods=["PUT"])
@@ -2939,7 +3330,7 @@ def api_profile_badge_give(slug):
     """Officers give someone a badge, like Siege MVP. Not to themselves."""
     row = user_by_slug(slug)
     badge = (request.get_json(silent=True) or {}).get("badge")
-    if not row or badge not in BADGES:
+    if not row or badge not in BADGES or not badge_live(badge):
         return jsonify(error="Bad request."), 400
     if row["discord_id"] == g.user["discord_id"]:
         return jsonify(error="Another officer has to give you a badge."), 403
@@ -2974,6 +3365,7 @@ def api_profile_clear_text(slug):
         return jsonify(error="Bad request."), 400
     d = profile_data(row)
     d.update(displayName="", tag="", bio="")
+    olog(f"cleared {who_name(row['discord_id'])}'s profile text")
     db().execute("UPDATE profiles SET data=?, updated_at=? WHERE discord_id=?", (json.dumps(d), int(time.time()), row["discord_id"]))
     db().commit()
     return jsonify(profile=profile_json(row))

@@ -5,21 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aion 2 Legion | XOXO</title>
 <meta name="theme-color" content="#121212">
-<link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=3">
+<link rel="icon" type="image/png" href="/new/assets/xo-icon.png?v=3">
+<link rel="apple-touch-icon" href="/new/assets/xo-icon-180.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/aion2/static/style.css?v=25">
-<link rel="stylesheet" href="/new/header.css?v=9">
+<link rel="stylesheet" href="/aion2/static/style.css?v=90">
+<link rel="stylesheet" href="/new/header.css?v=16">
 </head>
 <body class="xo">
+<!-- gradients for the legion leader's card frame (silver and crimson) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="osv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3cad6"/><stop offset="1" stop-color="#5d6573"/></linearGradient><linearGradient id="ocr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0283c"/><stop offset=".55" stop-color="#8c0f1e"/><stop offset="1" stop-color="#3a0610"/></linearGradient></defs></svg>
 
 <!-- the same XO header as the homepage (styles and script are shared from /new/) -->
 <header class="top">
-  <nav class="nav" aria-label="Main">
+  <nav class="nav" id="site-nav" aria-label="Main">
     <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-games">Games<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-    <a href="/new/" class="nav-link">Who we are</a>
-    <a href="/new/" class="nav-link">Content</a>
+    <a href="/new/about.html" class="nav-link">Who we are</a>
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-content">Content<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </nav>
 
   <a href="/new/" class="logo" aria-label="XOXO, home">
@@ -35,6 +38,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/><circle cx="16.5" cy="7.5" r="3"/><path d="M15.5 13.2c3.4-.4 5.6 1.8 6 5.3"/></svg>
     </button>
     <button class="signin" type="button">Sign in</button>
+    <button class="icon navtoggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 
   <div class="mega" id="menu-games">
@@ -44,11 +48,11 @@
         <a href="/aion2" data-game="0">Aion 2<i class="dot" aria-hidden="true"></i><span class="vh"> (live now)</span></a>
         <a href="/new/#games-title" data-game="1">World of Warcraft</a>
         <a href="/new/#games-title" data-game="2">Overwatch</a>
-        <a href="/new/#games-title" data-game="3">Minecraft</a>
         <a href="/new/#games-title" class="all">View all games<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
       </div>
       <div class="mega-col">
         <h4>Coming soon</h4>
+        <a href="/new/#games-title" data-game="3">Minecraft<small>Cobblemon</small></a>
         <a href="/new/#games-title" data-game="4">Chrono Odyssey<small>Q2 2027</small></a>
         <a href="/new/#games-title" data-game="5">Guild Wars 3<small>Q3 2027</small></a>
       </div>
@@ -56,9 +60,23 @@
         <div class="mp on"><i style="background-image:url('/new/assets/menu-orig-aion3.webp')"></i><b>Aion 2</b><span>MMORPG · XOXO legion</span></div>
         <div class="mp"><i style="background-image:url('/new/assets/menu-orig-wow.webp')"></i><b>World of Warcraft</b><span>MMORPG · Forever</span></div>
         <div class="mp"><i style="background-image:url('/new/assets/menu-orig-ow3.webp')"></i><b>Overwatch</b><span>Hero shooter</span></div>
-        <div class="mp"><i style="background-image:url('/new/assets/menu-orig-mc2.webp')"></i><b>Minecraft</b><span>Sandbox · Cobblemon</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-orig-mc2.webp')"></i><b>Minecraft</b><span>Coming soon · Cobblemon</span></div>
         <div class="mp"><i style="background-image:url('/new/assets/menu-orig-chrono.webp')"></i><b>Chrono Odyssey</b><span>Coming Q2 2027</span></div>
         <div class="mp"><i style="background-image:url('/new/assets/menu-orig-gw.webp')"></i><b>Guild Wars 3</b><span>Coming Q3 2027</span></div>
+      </a>
+    </div>
+  </div>
+  <!-- CONTENT drop-down: XO's own projects. Project X is the manga. -->
+  <div class="mega" id="menu-content">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>XO originals</h4>
+        <a href="/new/manga.html" data-game="0">Project X<small>Manga · Work in progress</small></a>
+        <a href="/new/manga.html#cast" data-game="1">Meet the cast</a>
+      </div>
+      <a href="/new/manga.html" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('/new/assets/projectx-crew-3.webp')"></i><b>Project X</b><span>Manga · Work in progress</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/projectx-cast-strip.webp')"></i><b>Meet the cast</b><span>Seven characters</span></div>
       </a>
     </div>
   </div>
@@ -67,7 +85,62 @@
 
 <div id="app"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="/new/header.js?v=9"></script>
-<script src="/aion2/static/app.js?v=19"></script>
+<!-- the same footer as the homepage; shown on the legion pages -->
+<footer class="foot">
+  <div class="foot-grid">
+    <nav class="fcol" aria-label="About XO">
+      <h4>About XO</h4>
+      <a href="/new/about.html">About</a>
+      <a href="/new/#games-title">Games</a>
+      <a href="/new/">Culture</a>
+      <a href="/new/manga.html">Manga</a>
+      <a href="/new/">Teams</a>
+    </nav>
+    <nav class="fcol" aria-label="Social">
+      <h4>Social</h4>
+      <a href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">Discord</a>
+      <a href="/new/">TikTok</a>
+      <a href="/new/">YouTube</a>
+      <a href="/new/">Instagram</a>
+      <a href="/new/">X</a>
+    </nav>
+    <nav class="fcol" aria-label="Community">
+      <h4>Community</h4>
+      <a href="/aion2">XOXO Legion</a>
+      <a href="/new/#events-title">Events</a>
+      <a href="/new/">Content</a>
+    </nav>
+    <nav class="fcol" aria-label="Support">
+      <h4>Support</h4>
+      <a href="/new/">FAQ</a>
+      <a href="/new/">Contact Us</a>
+      <a href="/new/">Community Rules</a>
+      <a href="/new/">Accessibility</a>
+    </nav>
+    <div class="fcol signup">
+      <h4>Get the latest updates and news from XO.</h4>
+      <div class="email">
+        <input type="email" placeholder="Email address" aria-label="Email address">
+        <button type="button" aria-label="Sign up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>© 2026 XO</span>
+    <span><a href="/new/privacy.html">Privacy Policy</a> &amp; <a href="/new/terms.html">Terms of Service</a></span>
+  </div>
+</footer>
+<script src="/new/dragon.js?v=6"></script>
+<script src="/new/header.js?v=12"></script>
+<script src="/new/lang.js?v=4"></script>
+<script>
+/* phones: the menu button shows and hides Games / Who we are / Content */
+(() => {
+  const top = document.querySelector(".top"), b = document.querySelector(".navtoggle");
+  b.addEventListener("click", () => { const on = !top.classList.contains("nav-open"); top.classList.toggle("nav-open", on); b.setAttribute("aria-expanded", on); });
+  matchMedia("(min-width:821px)").addEventListener("change", (e) => { if (e.matches) { top.classList.remove("nav-open"); b.setAttribute("aria-expanded", "false"); } });
+})();
+</script>
+<script src="/aion2/static/app.js?v=73"></script>
 </body>
 </html>
