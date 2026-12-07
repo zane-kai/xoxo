@@ -1,0 +1,8 @@
+# Local only, never uploaded
+server/backups/
+new/mockups/
+Screenshot*.png
+__pycache__/
+.env
+*.db
+.secret_key

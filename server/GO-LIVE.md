@@ -1,6 +1,6 @@
 # Putting the one-server XO site live
 
-The XO site and the TWICE Legion Hub now run as one Flask app:
+The XO site and the XOXO Legion Hub now run as one Flask app:
 
 | Address | What it shows |
 |---|---|
@@ -31,13 +31,14 @@ application used by the hub. Keep every secret in Render's Environment tab. Neve
 2. **Environment.** Copy these from the `twice-legion-hub` service's Environment tab:
    - `DATABASE_URL`: the **same** Neon address, so every member, roster, plan and vote carries over.
    - `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `ADMIN_DISCORD_IDS`
-   - `REQUIRE_APPROVAL=1`, `DEV_LOGIN=0` (never 1 on a live site)
+   - `REQUIRE_APPROVAL=1`, `DEV_LOGIN=0` (never 1 on a live site), `LEGION_NAME=XOXO` (do not copy an older legion name)
    - `SECRET_KEY`: any long random value (Render can generate one).
    - `DISCORD_REDIRECT_URI`: `https://<the new service's address>/auth/callback`
 3. **Discord.** At https://discord.com/developers/applications > the hub's app > OAuth2 > Redirects, **add**
    the same `https://<new address>/auth/callback`. Keep the old one until the old hub is retired.
 4. **Test on the new address:** `/`, `/new/`, `/aion2`, then SIGN IN with Discord and check that
-   the roster shows your members.
+   the roster shows your members. Open **Leadership** (officers only): every row in **Site check** should be green
+   except Badges (coming soon).
 5. **Switch over.**
    - Best: attach a custom domain to the new service (Settings > Custom Domains), and update
      `DISCORD_REDIRECT_URI` and the Discord redirect to use it.
