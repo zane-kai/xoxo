@@ -6,11 +6,12 @@
 <title>Member profile | XOXO</title>
 <meta name="theme-color" content="#121212">
 <meta name="robots" content="noindex">
-<link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=3">
+<link rel="icon" type="image/png" href="/new/assets/xo-icon.png?v=3">
+<link rel="apple-touch-icon" href="/new/assets/xo-icon-180.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/new/header.css?v=9">
+<link rel="stylesheet" href="/new/header.css?v=16">
 <style>
 /* XOXO member profile, site-wide: /u/<name>. Each member designs their own page; the server checks every change. */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -74,6 +75,7 @@ body.editing .page{padding-right:var(--drawer)}
 .sh button:hover{color:#fff}
 
 /* badges */
+.soon{display:inline-block;padding:4px 9px;background:#e8b84a;color:#1a1206;font:800 10px/1 'Archivo',sans-serif;font-stretch:125%;letter-spacing:.08em;text-transform:uppercase;vertical-align:middle;margin-right:6px}
 .badges{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .bdg{position:relative;padding:18px 12px 16px;text-align:center;border:1px solid var(--line);background:rgba(255,255,255,.02);transition:border-color .2s,transform .2s}
 .bdg:hover{border-color:var(--r);transform:translateY(-2px)}
@@ -82,6 +84,11 @@ body.editing .page{padding-right:var(--drawer)}
   background:linear-gradient(160deg,color-mix(in srgb,var(--r) 70%,#fff 10%),color-mix(in srgb,var(--r) 35%,#000));}
 .emb svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bdg.legendary .emb{box-shadow:none;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--r) 60%,transparent))}
+/* the Ludra dragons draw their own frame */
+.emb.dragon{width:78px;height:78px;margin-top:-6px;margin-bottom:6px;clip-path:none;background:none}
+.emb.dragon svg{width:100%;height:100%;overflow:visible;fill:revert;stroke:revert;stroke-width:revert}
+.bdg.legendary .emb.dragon{filter:none}
+.pick button .emb.dragon{width:40px;height:40px}
 .bdg b{display:block;font-family:var(--wide);font-stretch:125%;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1.25}
 .bdg small{display:block;margin-top:6px;font-size:11.5px;color:var(--muted)}
 .bdg i{display:block;margin-top:8px;font:normal 800 9px/1 var(--wide);font-stretch:125%;letter-spacing:.08em;text-transform:uppercase;color:var(--r)}
@@ -292,8 +299,8 @@ body.editing.bdrag .banner::before{content:"Drag to move";position:absolute;righ
 <header class="top">
   <nav class="nav" aria-label="Main">
     <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-games">Games<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-    <a href="/new/" class="nav-link">Who we are</a>
-    <a href="/new/" class="nav-link">Content</a>
+    <a href="/new/about.html" class="nav-link">Who we are</a>
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-content">Content<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </nav>
   <a href="/new/" class="logo" aria-label="XOXO, home"><span class="ink" aria-hidden="true"></span><img class="heart" src="/new/assets/xo-heart.png" alt="" aria-hidden="true"></a>
   <div class="actions">
@@ -308,11 +315,11 @@ body.editing.bdrag .banner::before{content:"Drag to move";position:absolute;righ
         <a href="/aion2" data-game="0">Aion 2<i class="dot" aria-hidden="true"></i></a>
         <a href="/new/#games-title" data-game="1">World of Warcraft</a>
         <a href="/new/#games-title" data-game="2">Overwatch</a>
-        <a href="/new/#games-title" data-game="3">Minecraft</a>
         <a href="/new/#games-title" class="all">View all games<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
       </div>
       <div class="mega-col">
         <h4>Coming soon</h4>
+        <a href="/new/#games-title" data-game="3">Minecraft<small>Cobblemon</small></a>
         <a href="/new/#games-title" data-game="4">Chrono Odyssey<small>Q2 2027</small></a>
         <a href="/new/#games-title" data-game="5">Guild Wars 3<small>Q3 2027</small></a>
       </div>
@@ -320,9 +327,23 @@ body.editing.bdrag .banner::before{content:"Drag to move";position:absolute;righ
         <div class="mp on"><i style="background-image:url('/new/assets/menu-orig-aion3.webp')"></i><b>Aion 2</b><span>MMORPG · XOXO legion</span></div>
         <div class="mp"><i style="background-image:url('/new/assets/menu-orig-wow.webp')"></i><b>World of Warcraft</b><span>MMORPG · Forever</span></div>
         <div class="mp"><i style="background-image:url('/new/assets/menu-orig-ow3.webp')"></i><b>Overwatch</b><span>Hero shooter</span></div>
-        <div class="mp"><i style="background-image:url('/new/assets/menu-orig-mc2.webp')"></i><b>Minecraft</b><span>Sandbox · Cobblemon</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/menu-orig-mc2.webp')"></i><b>Minecraft</b><span>Coming soon · Cobblemon</span></div>
         <div class="mp"><i style="background-image:url('/new/assets/menu-orig-chrono.webp')"></i><b>Chrono Odyssey</b><span>Coming Q2 2027</span></div>
         <div class="mp"><i style="background-image:url('/new/assets/menu-orig-gw.webp')"></i><b>Guild Wars 3</b><span>Coming Q3 2027</span></div>
+      </a>
+    </div>
+  </div>
+  <!-- CONTENT drop-down: XO's own projects. Project X is the manga. -->
+  <div class="mega" id="menu-content">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>XO originals</h4>
+        <a href="/new/manga.html" data-game="0">Project X<small>Manga · Work in progress</small></a>
+        <a href="/new/manga.html#cast" data-game="1">Meet the cast</a>
+      </div>
+      <a href="/new/manga.html" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('/new/assets/projectx-crew-3.webp')"></i><b>Project X</b><span>Manga · Work in progress</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/projectx-cast-strip.webp')"></i><b>Meet the cast</b><span>Seven characters</span></div>
       </a>
     </div>
   </div>
@@ -417,7 +438,9 @@ body.editing.bdrag .banner::before{content:"Drag to move";position:absolute;righ
   <span class="ct"></span>
 </div>
 
-<script src="/new/header.js?v=9"></script>
+<script src="/new/dragon.js?v=6"></script>
+<script src="/new/header.js?v=12"></script>
+<script src="/new/lang.js?v=4"></script>
 <script>
 (function () {
   /* XOXO member profile: /u/<name>. The server checks everything again; this page only draws it and sends changes. */
@@ -432,7 +455,7 @@ body.editing.bdrag .banner::before{content:"Drag to move";position:absolute;righ
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 20h8"/>'
   };
   var GAME_IMG = { aion2: 'menu-aion3', wow: 'menu-wow', ow: 'menu-ow3', mc: 'menu-mc2' };
-  var SOON = [{ n: 'Chrono Odyssey', img: 'menu-chrono2', soon: 'Q2 2027' }, { n: 'Guild Wars 3', img: 'menu-gw3', soon: 'Q3 2027' }];
+  var SOON = [{ n: 'Minecraft', img: 'menu-mc2', soon: 'soon' }, { n: 'Chrono Odyssey', img: 'menu-chrono2', soon: 'Q2 2027' }, { n: 'Guild Wars 3', img: 'menu-gw3', soon: 'Q3 2027' }];
   var ACCENTS = ['#e3141e', '#f4f4f4', '#e8b84a', '#b36bff', '#4f9dff', '#44cb20'];
   var RING = { leader: '#7f8cff', officer: '#44cb20', top10: '#c9a227', member: '#e3141e' };
   var RANK_NAME = { leader: 'Legion leader', officer: 'Officer', top10: 'Top 10', member: 'XOXO legion' };
@@ -454,7 +477,10 @@ body.editing.bdrag .banner::before{content:"Drag to move";position:absolute;righ
   var copy = function (o) { return JSON.parse(JSON.stringify(o)); };
   var monthYear = function (sec) { return sec ? new Date(sec * 1000).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : ''; };
   var rvar = function (b) { return 'style="--r:var(--' + b.rarity + ')"'; };
-  var emb = function (b) { return '<span class="emb"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[b.icon] || ICON.star) + '</svg></span>'; };
+  var emb = function (b) {
+    if (b.icon === 'dragon' && window.xoDragon) return '<span class="emb dragon">' + xoDragon(b.mode, b.tier) + '</span>';
+    return '<span class="emb"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[b.icon] || ICON.star) + '</svg></span>';
+  };
   var badge = function (id) { return prof.badges.filter(function (b) { return b.id === id; })[0]; };
   var photoUrl = function (id) { return '/api/profile/photos/' + id; };
   var bannerUrl = function () { return '/api/profile/' + encodeURIComponent(prof.slug) + '/banner?v=' + prof.customBanner; };
@@ -464,7 +490,7 @@ body.editing.bdrag .banner::before{content:"Drag to move";position:absolute;righ
 
   function api(method, url, body, form) {
     var opt = { method: method, credentials: 'same-origin', headers: {} };
-    if (form) { opt.body = form; opt.headers['X-Requested-With'] = 'twice-hub'; }
+    if (form) { opt.body = form; opt.headers['X-Requested-With'] = 'xoxo-hub'; }
     else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
     return fetch(url, opt).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
@@ -566,6 +592,10 @@ body.editing.bdrag .banner::before{content:"Drag to move";position:absolute;righ
     var html = '', hidden = 0;
     p.secs.forEach(function (s) {
       if (!s.on) { hidden++; return; }
+      if (s.k === 'badges' && !prof.badgesLive) {
+        html += '<section class="sec"><div class="sh"><h2>Badge case</h2><span class="soon">Coming soon</span></div><p class="empty">Badges for raids, Best Look and the Top 10 are on the way.</p></section>';
+        return;
+      }
       if (s.k === 'badges') {
         var pinned = p.pins.map(badge).filter(Boolean);
         html += '<section class="sec"><div class="sh"><h2>Badge case</h2>' + (prof.badges.length > pinned.length ? '<button type="button" id="allbtn">' + (showAll ? 'Hide' : 'All ' + prof.badges.length + ' badges') + '</button>' : '') + '</div>' +
@@ -620,9 +650,9 @@ body.editing.bdrag .banner::before{content:"Drag to move";position:absolute;righ
     var have = prof.badges.map(function (b) { return b.id; });
     var give = (prof.badgeCatalog || []).filter(function (b) { return have.indexOf(b.id) < 0; });
     return '<section class="sec mod"><div class="sh"><h2>Officer tools</h2><span class="lbl">Only officers see this</span></div>' +
-      '<div class="modrow"><span class="lbl">Give a badge</span><select id="mgive">' + give.map(function (b) { return '<option value="' + b.id + '">' + esc(b.name) + ' (' + b.rarity + (b.auto ? ', normally automatic' : '') + ')</option>'; }).join('') + '</select>' +
-      '<button class="btn sm" type="button" id="mgivebtn"' + (give.length ? '' : ' disabled') + '>Give</button></div>' +
-      (prof.badges.length ? '<div class="modrow"><span class="lbl">Their badges</span><div class="modchips">' + prof.badges.map(function (b) { return '<span class="chip" ' + rvar(b) + '><span class="dot"></span>' + esc(b.name) + '<button type="button" data-take="' + b.id + '" aria-label="Take back ' + esc(b.name) + '">×</button></span>'; }).join('') + '</div></div>' : '') +
+      (prof.badgesLive ? '<div class="modrow"><span class="lbl">Give a badge</span><select id="mgive">' + give.map(function (b) { return '<option value="' + b.id + '">' + esc(b.name) + ' (' + b.rarity + (b.auto ? ', normally automatic' : '') + ')</option>'; }).join('') + '</select>' +
+      '<button class="btn sm" type="button" id="mgivebtn"' + (give.length ? '' : ' disabled') + '>Give</button></div>' : '') +
+      (prof.badgesLive && prof.badges.length ? '<div class="modrow"><span class="lbl">Their badges</span><div class="modchips">' + prof.badges.map(function (b) { return '<span class="chip" ' + rvar(b) + '><span class="dot"></span>' + esc(b.name) + '<button type="button" data-take="' + b.id + '" aria-label="Take back ' + esc(b.name) + '">×</button></span>'; }).join('') + '</div></div>' : '') +
       (prof.customBanner ? '<div class="modrow"><span class="lbl">Banner</span><button class="btn sm" type="button" id="mbanner">Take down their uploaded banner</button></div>' : '') +
       '<div class="modrow"><span class="lbl">Profile text</span><button class="btn sm" type="button" id="mclear">Clear name, tagline and About</button></div>' +
       '<p class="hint">Use these when something breaks the guild rules. Photos have a Take down button in the gallery.</p></section>';
@@ -630,7 +660,7 @@ body.editing.bdrag .banner::before{content:"Drag to move";position:absolute;righ
   function wireMod() {
     if (!prof.canModerate) return;
     var base = '/api/profile/' + encodeURIComponent(slug);
-    $('mgivebtn').onclick = function () { act(api('POST', base + '/badges', { badge: $('mgive').value }), 'Badge given'); };
+    if ($('mgivebtn')) $('mgivebtn').onclick = function () { act(api('POST', base + '/badges', { badge: $('mgive').value }), 'Badge given'); };
     $('secs').querySelectorAll('[data-take]').forEach(function (b) {
       b.onclick = function () { if (confirm('Take this badge back?')) act(api('DELETE', base + '/badges/' + encodeURIComponent(b.dataset.take)), 'Badge taken back'); };
     });
@@ -732,7 +762,7 @@ body.editing.bdrag .banner::before{content:"Drag to move";position:absolute;righ
 
     var full = p.pins.length >= 6;
     $('cpin').textContent = p.pins.length + ' of 6';
-    $('epick').innerHTML = prof.badges.length ? prof.badges.map(function (b) {
+    $('epick').innerHTML = !prof.badgesLive ? '<p class="hint" style="grid-column:1/-1;margin:0"><span class="soon">Coming soon</span> Badges are on the way.</p>' : prof.badges.length ? prof.badges.map(function (b) {
       var k = p.pins.indexOf(b.id);
       return '<button type="button" class="' + (k > -1 ? 'on' : '') + (full ? ' full' : '') + '" ' + rvar(b) + ' data-id="' + b.id + '" aria-pressed="' + (k > -1) + '">' + emb(b) + '<small>' + esc(b.name) + '</small><span class="n">' + (k + 1) + '</span></button>';
     }).join('') : '<p class="hint" style="grid-column:1/-1;margin:0">You don\'t have any badges yet. They come from playing with the guild.</p>';

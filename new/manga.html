@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project X | XOXO</title>
+<meta name="description" content="Project X, the XO manga. Meet the cast, based on our own guild members, and follow along as it comes together.">
+<meta name="theme-color" content="#121212">
+<link rel="icon" type="image/png" href="/new/assets/xo-icon.png?v=3">
+<link rel="apple-touch-icon" href="/new/assets/xo-icon-180.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="header.css?v=16">
+<link rel="stylesheet" href="styles.css?v=18">
+<style>
+/* Project X: XO's own manga, shown while it's being drawn. A featured piece you can flip through pass by pass,
+   the steps from sketch to finished page, and the cast. Homepage look: condensed titles, wide caps, square boxes. */
+.manga{max-width:1480px;margin:0 auto;padding:clamp(70px,8vw,120px) var(--pad) clamp(80px,9vw,130px)}
+/* opener: the whole crew sketch, slowly drifting, under a giant title with a red X */
+.px-hero{position:relative;height:100vh;height:100svh;min-height:560px;display:flex;align-items:flex-end;overflow:hidden;background:#0b0b0b}
+.px-art{position:absolute;inset:-3%;background:url(assets/projectx-crew-3.webp) center 30%/cover no-repeat;opacity:.5;animation:pxDrift 40s ease-in-out infinite alternate}
+@keyframes pxDrift{to{transform:scale(1.08) translateX(-1.5%)}}
+.px-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,18,18,.7),rgba(18,18,18,0) 28%,rgba(18,18,18,.35) 60%,var(--bg))}
+.px-hero-in{position:relative;z-index:1;width:100%;max-width:1480px;margin:0 auto;padding:0 var(--pad) clamp(44px,6vw,80px)}
+.px-title{font:900 clamp(92px,15vw,250px)/.8 var(--wide);font-stretch:62%;text-transform:uppercase;letter-spacing:-.005em}
+.px-title span{color:var(--red)}
+.px-sub{margin:14px 0 26px;font-family:var(--wide);font-stretch:125%;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.px-hero .more,.px-about .more{display:inline-block;margin-top:0}
+/* the band: Project X × Coming soon, sliding on its own */
+.px-band{padding:18px 0;background:#0b0b0b;border-block:1px solid rgba(255,255,255,.1)}
+.px-band .track span{font-size:clamp(24px,2.4vw,38px)}
+/* what it is */
+.px-about{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(30px,5vw,80px);align-items:center}
+.px-state{margin-top:22px;font:900 clamp(30px,3.2vw,50px)/.98 var(--wide);font-stretch:62%;text-transform:uppercase}
+.px-about .m-lead{margin:20px 0 26px;font-size:16.5px}
+.px-pic{margin:0;border:1px solid rgba(255,255,255,.12);background:#545741}
+.px-pic img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
+.m-feature > .sec-title{margin-bottom:8px}
+.m-kicker,.m-cap b,.m-steps h3,.m-tabs button,.m-box-head,.m-join b,.m-lb-cap b{font-family:var(--wide);font-stretch:125%;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.m-kicker{font-size:12px;color:var(--red)}
+.m-lead{margin-top:22px;max-width:720px;font-size:18px;line-height:1.55;color:rgba(244,244,244,.82)}
+.manga a.inl{color:#fff;border-bottom:1px solid var(--red)}
+.manga a.inl:hover{color:var(--red)}
+
+/* featured piece: the big picture with a tab for each pass, and the steps beside it */
+.m-feature{margin-top:clamp(70px,8vw,120px);display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.m-under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.m-under .m-join{margin-top:0}
+.m-box{background:#0b0b0b;border:1px solid rgba(255,255,255,.12)}
+.m-box-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;font-size:12.5px;border-bottom:1px solid rgba(255,255,255,.08)}
+.m-box-head span{color:rgba(244,244,244,.55)}
+.m-tabs{display:flex;border-bottom:1px solid rgba(255,255,255,.08);overflow-x:auto;scrollbar-width:none}
+.m-tabs button{flex:1 0 auto;padding:14px 18px;font-size:11.5px;color:rgba(244,244,244,.6);border-right:1px solid rgba(255,255,255,.08);transition:color .2s,background .2s}
+.m-tabs button:last-child{border-right:0}
+.m-tabs button:hover:not(:disabled){color:#fff;background:rgba(255,255,255,.04)}
+.m-tabs button[aria-selected="true"]{color:#fff;box-shadow:inset 0 -2px 0 var(--red)}
+.m-tabs button:disabled{cursor:default;color:rgba(244,244,244,.28)}
+.m-tabs small{margin-left:8px;font-size:10px;color:var(--red);opacity:.8}
+.m-stage{position:relative;display:block;width:100%;aspect-ratio:1210/651;max-height:80vh;background:#16170f;overflow:hidden;cursor:zoom-in}
+.m-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .45s}
+.m-stage img.on{opacity:1}
+.m-stage .m-zoom{position:absolute;right:14px;bottom:14px;width:40px;height:40px;display:grid;place-items:center;background:rgba(14,14,14,.85);border:1px solid rgba(255,255,255,.14)}
+.m-stage .m-zoom svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.m-cap{padding:16px 18px;border-top:1px solid rgba(255,255,255,.08)}
+.m-cap b{display:block;font-size:12.5px;margin-bottom:6px}
+.m-cap p{font-size:14.5px;line-height:1.55;color:rgba(244,244,244,.72)}
+
+/* the steps from sketch to finished page; the ones done get a red tick */
+.m-steps h3{padding:14px 18px;font-size:12.5px;border-bottom:1px solid rgba(255,255,255,.08)}
+.m-steps ol{list-style:none}
+.m-steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.06)}
+.m-steps li:last-child{border-bottom:0}
+.m-steps i{width:28px;height:28px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.2);font:800 11px/1 var(--wide);font-style:normal;color:rgba(244,244,244,.5)}
+.m-steps li.done i{background:var(--red);border-color:var(--red);color:#fff}
+.m-steps li.now i{border-color:var(--red);color:var(--red)}
+.m-steps strong{display:block;font-size:14.5px;font-weight:600;color:#fff}
+.m-steps li:not(.done):not(.now) strong{color:rgba(244,244,244,.55)}
+.m-steps span{display:block;margin-top:3px;font-size:13px;line-height:1.45;color:rgba(244,244,244,.55)}
+.m-steps em{font-style:normal;color:var(--red);font-size:12px;font-weight:600;margin-left:6px}
+.m-join{margin-top:20px;padding:18px;border:1px solid rgba(227,20,30,.5);background:rgba(227,20,30,.07)}
+.m-join b{display:block;font-size:12.5px;margin-bottom:8px}
+.m-join p{font-size:14px;line-height:1.55;color:rgba(244,244,244,.78)}
+.m-join .watch{margin-top:16px}
+
+/* the cast: each character cut out of the group shot; the edges fade so the neighbours don't crowd in */
+.m-castsec{margin-top:clamp(70px,8vw,120px);scroll-margin-top:calc(var(--head) + 20px)}
+.m-cast{margin-top:28px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px}
+.m-char{margin:0;background:#0b0b0b;border:1px solid rgba(255,255,255,.12);transition:border-color .25s,transform .25s}
+.m-char button{position:relative;display:block;width:100%;aspect-ratio:2/3;overflow:hidden;background:#545741;cursor:zoom-in}
+.m-char img{width:100%;height:100%;object-fit:cover;-webkit-mask:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);mask:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);transition:transform .5s}
+.m-char button::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,rgba(11,11,11,.85))}
+.m-char .no{position:absolute;left:12px;bottom:10px;z-index:1;font:900 clamp(34px,3.4vw,48px)/.85 var(--wide);font-stretch:62%;color:#fff}
+.m-char:hover{border-color:rgba(227,20,30,.7);transform:translateY(-3px)}
+.m-char:hover img{transform:scale(1.05)}
+.m-char figcaption{padding:12px 14px;border-top:1px solid rgba(255,255,255,.08)}
+.m-char figcaption b{display:block;font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+.m-char.mystery .box{position:relative;aspect-ratio:2/3;overflow:hidden;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 42%,rgba(227,20,30,.28),transparent 62%),repeating-linear-gradient(135deg,#0d0d0d 0 10px,#121212 10px 20px)}
+.m-char.mystery .who{position:absolute;left:12%;bottom:0;width:76%;fill:#1d1d1d;stroke:rgba(227,20,30,.45);stroke-width:1.2}
+.m-char.mystery .q{position:relative;font:900 clamp(70px,7vw,110px)/1 var(--wide);font-stretch:62%;color:var(--red);text-shadow:0 0 28px rgba(227,20,30,.55);animation:qPulse 2.4s ease-in-out infinite}
+@keyframes qPulse{50%{opacity:.55;transform:scale(.94)}}
+.m-char.mystery:hover{transform:none}
+.m-char.mystery figcaption span{color:var(--red)}
+.m-feat-you{margin-top:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px clamp(30px,5vw,80px);align-items:center;padding:clamp(24px,3vw,40px);
+  background:linear-gradient(90deg,rgba(227,20,30,.16),rgba(227,20,30,.04));border:1px solid rgba(227,20,30,.5);border-left-width:3px}
+.m-feat-you h3{margin-top:10px;font:900 clamp(34px,3.6vw,56px)/.9 var(--wide);font-stretch:62%;text-transform:uppercase}
+.m-feat-you p:not(.m-kicker){font-size:16px;line-height:1.6;color:rgba(244,244,244,.82)}
+.m-feat-you .watch{margin-top:18px}
+.m-char figcaption span{display:block;margin-top:4px;font-size:12.5px;color:rgba(244,244,244,.5)}
+
+/* big view: dark screen, arrows to flip through, Esc or the X to close */
+.m-lb{position:fixed;inset:0;z-index:200;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(8,8,8,.96);color:var(--white)}
+.m-lb::backdrop{background:transparent}
+.m-lb[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.m-lb figure{margin:0;display:grid;place-items:center;padding:60px 70px 10px;min-height:0}
+.m-lb img{max-width:100%;max-height:calc(100vh - 180px);max-height:calc(100dvh - 180px);object-fit:contain;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.m-lb-cap{padding:16px var(--pad) 26px;text-align:center}
+.m-lb-cap b{display:block;font-size:12.5px}
+.m-lb-cap span{display:block;margin-top:6px;font-size:14px;color:rgba(244,244,244,.65)}
+.m-lb button{position:absolute;width:48px;height:48px;display:grid;place-items:center;background:rgba(255,255,255,.06);transition:background .2s}
+.m-lb button:hover{background:var(--red)}
+.m-lb button svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.m-lb .x{top:16px;right:16px}
+.m-lb .prev{left:12px;top:50%;transform:translateY(-50%)}
+.m-lb .next{right:12px;top:50%;transform:translateY(-50%)}
+.foot-base a[aria-current],.fcol a[aria-current]{color:var(--white)}
+
+@media (max-width:980px){
+  .px-about{grid-template-columns:minmax(0,1fr)}
+  .m-under,.m-feat-you{grid-template-columns:minmax(0,1fr)}
+  .m-cast{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .m-lead{font-size:16.5px}
+}
+@media (max-width:560px){
+  .px-title{font-size:20vw;white-space:nowrap}
+  .px-hero{min-height:480px;height:82svh}
+  .m-cast{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .m-lb figure{padding:64px 12px 8px}
+  .m-lb .prev,.m-lb .next{top:auto;bottom:18px;transform:none}
+  .m-lb-cap{padding:14px 70px 24px}
+}
+@media (prefers-reduced-motion:reduce){.px-art{animation:none}.m-stage img,.m-char,.m-char img{transition:none}.m-char.mystery .q{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <!-- left: navigation. GAMES opens the drop-down menu below; the others don't do anything yet -->
+  <nav class="nav" aria-label="Main">
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-games">Games<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <a href="/new/about.html" class="nav-link">Who we are</a>
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-content">Content<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </nav>
+
+  <!-- centre: the X heart O logo -->
+  <a href="./" class="logo" aria-label="XOXO, home">
+    <span class="ink" aria-hidden="true"></span>
+    <img class="heart" src="assets/xo-heart.png" alt="" aria-hidden="true">
+  </a>
+
+  <!-- right: language, friends, sign in -->
+  <div class="actions">
+    <button class="icon" type="button" aria-label="Language">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"/></svg>
+    </button>
+    <button class="icon" type="button" aria-label="Friends online">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/><circle cx="16.5" cy="7.5" r="3"/><path d="M15.5 13.2c3.4-.4 5.6 1.8 6 5.3"/></svg>
+    </button>
+    <!-- SIGN IN: Discord sign-in (shared with the Aion 2 hub). Once signed in it shows your Discord name and opens the hub. -->
+    <button class="signin" type="button">Sign in</button>
+  </div>
+
+  <!-- GAMES drop-down: opens under the header, after 100 Thieves' menus. Each link goes to the Games section for now. -->
+  <div class="mega" id="menu-games">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>Our games</h4>
+        <!-- red dot = an event for that game is live right now (matches the Event Schedule) -->
+        <a href="/aion2" data-game="0">Aion 2<i class="dot" aria-hidden="true"></i><span class="vh"> (live now)</span></a>
+        <a href="#games-title" data-game="1">World of Warcraft</a>
+        <a href="#games-title" data-game="2">Overwatch</a>
+        <a href="#games-title" class="all">View all games<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="mega-col">
+        <h4>Coming soon</h4>
+        <a href="#games-title" data-game="3">Minecraft<small>Cobblemon</small></a>
+        <a href="#games-title" data-game="4">Chrono Odyssey<small>Q2 2027</small></a>
+        <a href="#games-title" data-game="5">Guild Wars 3<small>Q3 2027</small></a>
+      </div>
+      <!-- preview: the original brush-stroke art of the game under the mouse (computers only); clicking it goes there too -->
+      <a href="#games-title" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('assets/menu-orig-aion3.webp')"></i><b>Aion 2</b><span>MMORPG · XOXO legion</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-wow.webp')"></i><b>World of Warcraft</b><span>MMORPG · Forever</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-ow3.webp')"></i><b>Overwatch</b><span>Hero shooter</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-mc2.webp')"></i><b>Minecraft</b><span>Coming soon · Cobblemon</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-chrono.webp')"></i><b>Chrono Odyssey</b><span>Coming Q2 2027</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-gw.webp')"></i><b>Guild Wars 3</b><span>Coming Q3 2027</span></div>
+      </a>
+    </div>
+  </div>
+  <!-- CONTENT drop-down: XO's own projects. Project X is the manga. -->
+  <div class="mega" id="menu-content">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>XO originals</h4>
+        <a href="/new/manga.html" data-game="0">Project X<small>Manga · Work in progress</small></a>
+        <a href="/new/manga.html#cast" data-game="1">Meet the cast</a>
+      </div>
+      <a href="/new/manga.html" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('/new/assets/projectx-crew-3.webp')"></i><b>Project X</b><span>Manga · Work in progress</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/projectx-cast-strip.webp')"></i><b>Meet the cast</b><span>Seven characters</span></div>
+      </a>
+    </div>
+  </div>
+</header>
+<!-- darkens the page while a menu is open; clicking it closes the menu -->
+<div class="menu-dim" aria-hidden="true"></div>
+
+<main>
+  <!-- OPENER: full screen, the crew sketch behind a giant title (after 100 Thieves' Project X page) -->
+  <section class="px-hero" aria-labelledby="px-title">
+    <div class="px-art" aria-hidden="true"></div>
+    <div class="px-hero-in">
+      <h1 class="px-title" id="px-title">Project <span>X</span></h1>
+      <p class="px-sub">An XO original manga</p>
+      <a class="more" href="#cast">Meet the cast</a>
+    </div>
+  </section>
+
+  <!-- the moving band -->
+  <div class="px-band ticker" aria-hidden="true">
+    <div class="track">
+      <span>Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> </span>
+      <span>Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> Project X <i class="x">×</i> Coming soon <i class="x">×</i> </span>
+    </div>
+  </div>
+
+<div class="manga">
+  <!-- WHAT IT IS: big statement on the left, a sketch on the right -->
+  <section class="px-about" aria-labelledby="about-title">
+    <div>
+      <h2 id="about-title" class="sec-title">Project X</h2>
+      <p class="px-state">A manga made by our guild, starring our guild, with animators and artists helping bring it to life.</p>
+      <p class="m-lead">So far we've drawn the cast, and the story is still being planned, so names, details and everything else are still being worked out. It's going to be a big one. Follow along here as it comes together.</p>
+      <a class="more" href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">Join the Discord</a>
+    </div>
+    <figure class="px-pic"><img src="assets/about-manga-2.webp" alt="Pencil sketch of four Project X characters" loading="lazy"></figure>
+  </section>
+
+  <!-- FEATURED: one piece you can flip through pass by pass. Its passes and steps are set in the script at the bottom. -->
+  <section class="m-feature" aria-labelledby="feat-title">
+    <h2 class="sec-title">Watch it come together</h2>
+    <div class="m-box">
+      <div class="m-box-head"><b id="feat-title">The whole crew</b><span id="feat-name"></span></div>
+      <div class="m-tabs" role="tablist" aria-label="Passes" id="feat-tabs"></div>
+      <button class="m-stage" type="button" id="feat-stage" aria-label="See it bigger">
+        <span class="m-zoom" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M11 8.5v5M8.5 11h5"/></svg></span>
+      </button>
+      <div class="m-cap" aria-live="polite"><b id="feat-cap-t"></b><p id="feat-cap-p"></p></div>
+    </div>
+
+    <div class="m-under">
+      <div class="m-box m-steps">
+        <h3>Where it's at</h3>
+        <ol id="feat-steps"></ol>
+      </div>
+      <div class="m-join">
+        <b>Draw or animate?</b>
+        <p>We already have animators and other artists on the team, and there's always room for more. Share your sketches, fan art or ideas in the XO Discord.</p>
+        <a class="watch" href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">Share in Discord</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CAST: each character, cut out of the group shot. Names and blurbs are set in CAST in the script at the bottom. -->
+  <section class="m-castsec" id="cast" aria-labelledby="cast-title">
+    <div class="m-book-top">
+      <h2 id="cast-title" class="sec-title">Meet the cast</h2>
+      <p>Seven characters so far, and one is still a secret. Names and stories are still being worked out. Click anyone to see them up close.</p>
+    </div>
+    <div class="m-cast" id="castgrid"></div>
+
+    <!-- BE IN THE STORY: the characters are based on guild members -->
+    <div class="m-feat-you">
+      <div>
+        <p class="m-kicker">Be in the story</p>
+        <h3>Every character is one of us</h3>
+      </div>
+      <div>
+        <p>The characters in Project X are based on real members of our guild. Want a chance to be featured? Just be around: play with us, hang out in the Discord, be part of XO. You might end up as a hero, a villain, or someone in the story who helps us build the world.</p>
+        <a class="watch" href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">Join the Discord</a>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+
+<!-- big view of a drawing -->
+<dialog class="m-lb" id="lb" aria-label="Drawing">
+  <figure><img id="lb-img" alt=""></figure>
+  <div class="m-lb-cap"><b id="lb-t"></b><span id="lb-p"></span></div>
+  <button class="x" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button class="prev" type="button" aria-label="Previous drawing"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button class="next" type="button" aria-label="Next drawing"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+</dialog>
+
+
+<footer class="foot">
+  <div class="foot-grid">
+    <nav class="fcol" aria-label="About XO">
+      <h4>About XO</h4>
+      <a href="/new/about.html">About</a>
+      <a href="#">Games</a>
+      <a href="#">Culture</a>
+      <a href="manga.html" aria-current="page">Manga</a>
+      <a href="#">Teams</a>
+    </nav>
+    <nav class="fcol" aria-label="Social">
+      <h4>Social</h4>
+      <a href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">Discord</a>
+      <a href="#">TikTok</a>
+      <a href="#">YouTube</a>
+      <a href="#">Instagram</a>
+      <a href="#">X</a>
+    </nav>
+    <nav class="fcol" aria-label="Community">
+      <h4>Community</h4>
+      <a href="#">XOXO Legion</a>
+      <a href="#">Events</a>
+      <a href="#">Content</a>
+    </nav>
+    <nav class="fcol" aria-label="Support">
+      <h4>Support</h4>
+      <a href="#">FAQ</a>
+      <a href="#">Contact Us</a>
+      <a href="#">Community Rules</a>
+      <a href="#">Accessibility</a>
+    </nav>
+    <div class="fcol signup">
+      <h4>Get the latest updates and news from XO.</h4>
+      <div class="email">
+        <input type="email" placeholder="Email address" aria-label="Email address">
+        <button type="button" aria-label="Sign up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>© 2026 XO</span>
+    <span><a href="privacy.html">Privacy Policy</a> &amp; <a href="terms.html">Terms of Service</a></span>
+  </div>
+</footer>
+
+<script src="header.js?v=12"></script>
+<script src="lang.js?v=4"></script>
+<script>
+/* MANGA PAGE
+   To add a pass of the group shot: save it in new/assets/ (a .webp around 1200px wide is plenty), add a line to ART
+   (newest first), then point a tab in FEATURE.passes at it. */
+var ART = [
+  { src: 'assets/projectx-crew-3.webp', title: 'The crew, third pass', stage: 'Sketch', note: 'Six of the crew, all together for the first time. One more is still a secret.' },
+  { src: 'assets/about-manga-2.webp', title: 'The crew, second pass', stage: 'Sketch', note: 'A fourth member joins the group, and the poses and faces get tightened up.' },
+  { src: 'assets/about-manga.webp',   title: 'The crew, first pass',  stage: 'Sketch', note: 'First lines: three of the crew blocked in, figuring out who sits where.' }
+];
+
+/* the featured piece: one tab per pass. Passes with no picture yet show as "Soon". */
+var FEATURE = {
+  name: 'Project X',
+  passes: [
+    { tab: 'Pass 1', art: 2 },        /* art = its place in ART, counting from 0 */
+    { tab: 'Pass 2', art: 1 },
+    { tab: 'Pass 3', art: 0 },
+    { tab: 'Inks' },
+    { tab: 'Color' }
+  ],
+  /* the steps from sketch to finished page. done: finished; now: what we're working on */
+  steps: [
+    { t: 'Drawing the cast', d: 'Who is in it and what they look like.', done: true },
+    { t: 'Story planning', d: "Who's who, what happens, and who the villains are.", now: true },
+    { t: 'Pages', d: 'Panels, inks and color.' },
+    { t: 'Animation', d: 'Our animators bring it to life.' }
+  ]
+};
+
+/* the cast, left to right in the group shot. Fill in name and about when they're ready. */
+var CAST = [
+  { img: 'assets/projectx-char-1.webp', name: '', about: '' },
+  { img: 'assets/projectx-char-2.webp', name: '', about: '' },
+  { img: 'assets/projectx-char-3.webp', name: '', about: '' },
+  { img: 'assets/projectx-char-4.webp', name: '', about: '' },
+  { img: 'assets/projectx-char-5.webp', name: '', about: '' },
+  { img: 'assets/projectx-char-6.webp', name: '', about: '' },
+  { mystery: true }   /* number 7: not revealed yet. Give it img, name and about (and remove mystery) when it is. */
+];
+
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* big view */
+  var lb = $('lb'), at = 0, list = ART;
+  var CASTVIEW = CAST.filter(function (c) { return !c.mystery; }).map(function (c, i) {
+    var no = 'Character ' + (i < 9 ? '0' : '') + (i + 1);
+    return { src: c.img, title: c.name || no, note: c.about || (c.name ? '' : 'Name and story coming soon.') };
+  });
+  function show(i) {
+    at = (i + list.length) % list.length;
+    var a = list[at];
+    $('lb-img').src = a.src; $('lb-img').alt = a.title;
+    $('lb-t').textContent = a.title; $('lb-p').textContent = a.note || '';
+    lb.querySelector('.prev').hidden = lb.querySelector('.next').hidden = list.length < 2;
+  }
+  function open(i, from) {
+    list = from || ART;
+    show(i);
+    if (lb.showModal) lb.showModal(); else lb.setAttribute('open', '');
+    document.documentElement.style.overflow = 'hidden';
+  }
+  function close() { if (lb.close) lb.close(); else lb.removeAttribute('open'); }
+  lb.addEventListener('close', function () { document.documentElement.style.overflow = ''; });
+  lb.querySelector('.x').onclick = close;
+  lb.querySelector('.prev').onclick = function () { show(at - 1); };
+  lb.querySelector('.next').onclick = function () { show(at + 1); };
+  lb.addEventListener('click', function (e) { if (e.target === lb || e.target.tagName === 'FIGURE') close(); });   /* click the dark area to close */
+  lb.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') show(at - 1);
+    if (e.key === 'ArrowRight') show(at + 1);
+  });
+  var sx = null;   /* phones: swipe left or right */
+  lb.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', function (e) {
+    if (sx === null) return;
+    var dx = e.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1));
+  });
+
+  /* featured piece */
+  var stage = $('feat-stage'), cur = 0;
+  $('feat-name').textContent = FEATURE.name;
+  FEATURE.passes.forEach(function (p, i) {
+    if (p.art == null) return;
+    var img = document.createElement('img');
+    img.src = ART[p.art].src; img.alt = ART[p.art].title; img.dataset.i = i;
+    stage.appendChild(img);
+  });
+  $('feat-tabs').innerHTML = FEATURE.passes.map(function (p, i) {
+    var ready = p.art != null;
+    return '<button type="button" role="tab" data-i="' + i + '"' + (ready ? '' : ' disabled') + '>' + esc(p.tab) + (ready ? '' : '<small>Soon</small>') + '</button>';
+  }).join('');
+  function pick(i) {
+    cur = i;
+    var a = ART[FEATURE.passes[i].art];
+    stage.querySelectorAll('img').forEach(function (img) { img.classList.toggle('on', +img.dataset.i === i); });
+    $('feat-tabs').querySelectorAll('button').forEach(function (b) {
+      var on = +b.dataset.i === i;
+      b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+    });
+    $('feat-cap-t').textContent = a.title; $('feat-cap-p').textContent = a.note || '';
+  }
+  $('feat-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button:not(:disabled)'); if (b) pick(+b.dataset.i);
+  });
+  $('feat-tabs').addEventListener('keydown', function (e) {   /* arrow keys between the passes that are ready */
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    var ready = FEATURE.passes.map(function (p, i) { return p.art != null ? i : -1; }).filter(function (i) { return i > -1; });
+    var k = ready.indexOf(cur) + (e.key === 'ArrowRight' ? 1 : -1);
+    pick(ready[(k + ready.length) % ready.length]);
+    $('feat-tabs').querySelector('[aria-selected="true"]').focus();
+  });
+  stage.addEventListener('click', function () { open(FEATURE.passes[cur].art); });
+  var latest = FEATURE.passes.reduce(function (m, p, i) { return p.art != null ? i : m; }, 0);
+  pick(latest);   /* open on the newest pass */
+
+  $('feat-steps').innerHTML = FEATURE.steps.map(function (s, i) {
+    return '<li class="' + (s.done ? 'done' : s.now ? 'now' : '') + '"><i>' + (s.done ? '&#10003;' : i + 1) + '</i><div><strong>' + esc(s.t) +
+      (s.now ? '<em>Working on it</em>' : '') + '</strong><span>' + esc(s.d) + '</span></div></li>';
+  }).join('');
+
+  $('castgrid').innerHTML = CASTVIEW.map(function (c, i) {
+    return '<figure class="m-char"><button type="button" data-i="' + i + '" aria-label="See ' + esc(c.title) + ' up close">' +
+      '<img src="' + esc(c.src) + '" alt="' + esc(c.title) + ', sketch" loading="lazy"><span class="no" aria-hidden="true">' + (i < 9 ? '0' : '') + (i + 1) + '</span></button>' +
+      '<figcaption><b>' + esc(CAST[i].name || 'Character ' + (i < 9 ? '0' : '') + (i + 1)) + '</b><span>' + esc(CAST[i].name ? 'Project X' : 'Name coming soon') + '</span></figcaption></figure>';
+  }).join('') + CAST.map(function (c, i) {
+    if (!c.mystery) return '';
+    var no = (i < 9 ? '0' : '') + (i + 1);
+    return '<figure class="m-char mystery"><div class="box" role="img" aria-label="Character ' + no + ', a mystery for now">' +
+      '<svg class="who" viewBox="0 0 100 150" aria-hidden="true"><circle cx="50" cy="46" r="19"/><path d="M14 150c0-34 15-62 36-62s36 28 36 62Z"/></svg>' +
+      '<span class="q" aria-hidden="true">?</span><span class="no" aria-hidden="true">' + no + '</span></div>' +
+      '<figcaption><b>Character ' + no + '</b><span>Reveal coming soon</span></figcaption></figure>';
+  }).join('');
+  $('castgrid').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-i]'); if (b) open(+b.dataset.i, CASTVIEW);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms of Service | XOXO</title>
+<meta name="description" content="The ground rules for using the XO website and the Aion 2 legion hub.">
+<meta name="theme-color" content="#121212">
+<link rel="icon" type="image/png" href="/new/assets/xo-icon.png?v=3">
+<link rel="apple-touch-icon" href="/new/assets/xo-icon-180.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="header.css?v=16">
+<link rel="stylesheet" href="styles.css?v=18">
+<style>
+/* Privacy Policy: the homepage's look (condensed title, wide caps, schedule box) on a readable text column */
+.legal{max-width:1480px;margin:0 auto;padding:calc(var(--head) + clamp(50px,7vw,100px)) var(--pad) clamp(80px,9vw,130px);display:grid;grid-template-columns:240px minmax(0,760px);gap:20px clamp(40px,6vw,100px);align-items:start}
+.legal-head{grid-column:1/-1;max-width:900px}
+.legal-date{font-family:var(--wide);font-stretch:125%;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--red)}
+.legal-lead{margin-top:22px;font-size:18px;font-weight:400;line-height:1.55;color:rgba(244,244,244,.82);max-width:720px}
+.legal-toc{position:sticky;top:calc(var(--head) + 24px);display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.12);background:var(--bg);margin-top:20px}
+.legal-toc::before{content:"On this page";padding:14px 18px;background:#0b0b0b;font-family:var(--wide);font-stretch:125%;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.legal-toc a{padding:11px 18px;border-top:1px solid rgba(255,255,255,.08);font-size:13.5px;font-weight:500;color:rgba(244,244,244,.72);transition:color .2s,background .2s}
+.legal-toc a:hover{color:#fff;background:rgba(255,255,255,.03)}
+.legal-toc a.on{color:#fff;box-shadow:inset 2px 0 0 var(--red)}
+.legal section{grid-column:2;scroll-margin-top:calc(var(--head) + 24px);padding:34px 0 6px;border-top:1px solid rgba(255,255,255,.1)}
+.legal section:first-of-type{margin-top:20px}
+.legal h2{font-family:var(--wide);font-stretch:62%;font-size:clamp(36px,3.6vw,52px);font-weight:900;line-height:.92;text-transform:uppercase;margin-bottom:16px}
+.legal h3{font-family:var(--wide);font-stretch:125%;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;margin:24px 0 10px}
+.legal p,.legal li{font-size:15.5px;font-weight:400;line-height:1.65;color:rgba(244,244,244,.8)}
+.legal p+p,.legal ul+p{margin-top:12px}
+.legal ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+.legal li{position:relative;padding-left:20px}
+.legal li::before{content:"";position:absolute;left:0;top:.72em;width:8px;height:2px;background:var(--red)}
+.legal b{color:#fff;font-weight:600}
+.foot-base a[aria-current]{color:var(--white)}
+.legal a.inl{color:#fff;border-bottom:1px solid var(--red)}
+.legal a.inl:hover{color:var(--red)}
+@media (max-width:860px){
+  .legal{grid-template-columns:minmax(0,1fr)}
+  .legal-toc{position:static;flex-direction:row;flex-wrap:wrap;margin-top:6px}
+  .legal-toc::before{width:100%}
+  .legal-toc a{border-top:1px solid rgba(255,255,255,.08);flex:1 1 50%;border-right:1px solid rgba(255,255,255,.08)}
+  .legal section{grid-column:1}
+  .legal-lead{font-size:16.5px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <!-- left: navigation. GAMES opens the drop-down menu below; the others don't do anything yet -->
+  <nav class="nav" aria-label="Main">
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-games">Games<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <a href="/new/about.html" class="nav-link">Who we are</a>
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-content">Content<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </nav>
+
+  <!-- centre: the X heart O logo -->
+  <a href="./" class="logo" aria-label="XOXO, home">
+    <span class="ink" aria-hidden="true"></span>
+    <img class="heart" src="assets/xo-heart.png" alt="" aria-hidden="true">
+  </a>
+
+  <!-- right: language, friends, sign in -->
+  <div class="actions">
+    <button class="icon" type="button" aria-label="Language">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"/></svg>
+    </button>
+    <button class="icon" type="button" aria-label="Friends online">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/><circle cx="16.5" cy="7.5" r="3"/><path d="M15.5 13.2c3.4-.4 5.6 1.8 6 5.3"/></svg>
+    </button>
+    <!-- SIGN IN: Discord sign-in (shared with the Aion 2 hub). Once signed in it shows your Discord name and opens the hub. -->
+    <button class="signin" type="button">Sign in</button>
+  </div>
+
+  <!-- GAMES drop-down: opens under the header, after 100 Thieves' menus. Each link goes to the Games section for now. -->
+  <div class="mega" id="menu-games">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>Our games</h4>
+        <!-- red dot = an event for that game is live right now (matches the Event Schedule) -->
+        <a href="/aion2" data-game="0">Aion 2<i class="dot" aria-hidden="true"></i><span class="vh"> (live now)</span></a>
+        <a href="#games-title" data-game="1">World of Warcraft</a>
+        <a href="#games-title" data-game="2">Overwatch</a>
+        <a href="#games-title" class="all">View all games<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="mega-col">
+        <h4>Coming soon</h4>
+        <a href="#games-title" data-game="3">Minecraft<small>Cobblemon</small></a>
+        <a href="#games-title" data-game="4">Chrono Odyssey<small>Q2 2027</small></a>
+        <a href="#games-title" data-game="5">Guild Wars 3<small>Q3 2027</small></a>
+      </div>
+      <!-- preview: the original brush-stroke art of the game under the mouse (computers only); clicking it goes there too -->
+      <a href="#games-title" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('assets/menu-orig-aion3.webp')"></i><b>Aion 2</b><span>MMORPG · XOXO legion</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-wow.webp')"></i><b>World of Warcraft</b><span>MMORPG · Forever</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-ow3.webp')"></i><b>Overwatch</b><span>Hero shooter</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-mc2.webp')"></i><b>Minecraft</b><span>Coming soon · Cobblemon</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-chrono.webp')"></i><b>Chrono Odyssey</b><span>Coming Q2 2027</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-gw.webp')"></i><b>Guild Wars 3</b><span>Coming Q3 2027</span></div>
+      </a>
+    </div>
+  </div>
+  <!-- CONTENT drop-down: XO's own projects. Project X is the manga. -->
+  <div class="mega" id="menu-content">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>XO originals</h4>
+        <a href="/new/manga.html" data-game="0">Project X<small>Manga · Work in progress</small></a>
+        <a href="/new/manga.html#cast" data-game="1">Meet the cast</a>
+      </div>
+      <a href="/new/manga.html" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('/new/assets/projectx-crew-3.webp')"></i><b>Project X</b><span>Manga · Work in progress</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/projectx-cast-strip.webp')"></i><b>Meet the cast</b><span>Seven characters</span></div>
+      </a>
+    </div>
+  </div>
+</header>
+<!-- darkens the page while a menu is open; clicking it closes the menu -->
+<div class="menu-dim" aria-hidden="true"></div>
+
+<main class="legal">
+  <header class="legal-head">
+    <h1 class="sec-title">Terms of Service</h1>
+    <p class="legal-date">Last updated December 6, 2026</p>
+    <p class="legal-lead">These are the ground rules for using the XO website, including the Aion 2 legion hub. They're short and in plain words. By signing in or using the site, you agree to them. If you don't agree, please don't use the site.</p>
+  </header>
+
+  <nav class="legal-toc" aria-label="On this page">
+    <a href="#about">About XO</a>
+    <a href="#who">Who can use it</a>
+    <a href="#account">Your account</a>
+    <a href="#conduct">How to behave</a>
+    <a href="#content">What you post</a>
+    <a href="#fun">Contests and badges</a>
+    <a href="#games">Games and other services</a>
+    <a href="#ours">Our stuff</a>
+    <a href="#ending">Leaving or removal</a>
+    <a href="#nowarranty">No guarantees</a>
+    <a href="#changes">Changes</a>
+    <a href="#contact">Contact</a>
+  </nav>
+
+  <section id="about">
+    <h2>About XO</h2>
+    <p>XO is a gaming community that lives on <a class="inl" href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">Discord</a>. This website shows our events and games and runs tools for our legion, such as siege and raid sign-ups, member profiles, Best Dressed and the Hall of Fame. It's run by members, for members, and it's free.</p>
+  </section>
+
+  <section id="who">
+    <h2>Who can use it</h2>
+    <ul>
+      <li>Anyone can browse the public pages.</li>
+      <li>To sign in, you need a Discord account, which means you're at least 13, or the minimum age for Discord where you live.</li>
+      <li>Legion tools are for approved members. Officers decide who joins and can turn down or remove anyone.</li>
+    </ul>
+  </section>
+
+  <section id="account">
+    <h2>Your account</h2>
+    <ul>
+      <li>You sign in with Discord. Keep your Discord account safe; anything done while you're signed in counts as you.</li>
+      <li>Only link Aion 2 characters that are actually yours.</li>
+      <li>One person, one account. Don't sign in as someone else or use extra Discord accounts to vote or sign up twice.</li>
+    </ul>
+  </section>
+
+  <section id="conduct">
+    <h2>How to behave</h2>
+    <p>Treat people the way you'd want to be treated. On the site, don't:</p>
+    <ul>
+      <li>Harass, threaten, bully or discriminate against anyone.</li>
+      <li>Post anything sexual, hateful, violent or illegal, or anything that shares someone else's private information.</li>
+      <li>Cheat the tools: fake sign-ups, rigging Best Dressed votes, or pretending to be an officer.</li>
+      <li>Try to break into, overload, scrape or mess with the site or other people's accounts.</li>
+      <li>Spam, advertise, or sell accounts, gold or items.</li>
+    </ul>
+    <p>The <a class="inl" href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">XO Discord</a> rules apply here too.</p>
+  </section>
+
+  <section id="content">
+    <h2>What you post</h2>
+    <ul>
+      <li>Your photos, profile text and links stay yours.</li>
+      <li>By posting them, you let XO show them on the site for as long as they're up, so the community can see them. That's all we use them for.</li>
+      <li>Only post things you have the right to share, like your own screenshots.</li>
+      <li>Officers can remove anything that breaks these terms. You can remove your own profile photos and text at any time; to take down your Best Dressed look, ask an officer.</li>
+    </ul>
+  </section>
+
+  <section id="fun">
+    <h2>Contests and badges</h2>
+    <p>Best Dressed, the Hall of Fame, Class Masters and other badges are just for fun. They have no money value, can't be traded or sold, and officers can change or take them away, for example when someone cheats.</p>
+  </section>
+
+  <section id="games">
+    <h2>Games and other services</h2>
+    <ul>
+      <li>XO is a fan community. We're not part of, or endorsed by, NCSOFT, Discord or any game company. Aion 2 and the other games we play belong to their owners, and their names and pictures are used only to show what we play.</li>
+      <li>Character details come from the public Aion 2 lookup. If it's wrong, slow or offline, our pages may be too.</li>
+      <li>Follow each game's own rules. Nothing on this site gives you permission to break them.</li>
+    </ul>
+  </section>
+
+  <section id="ours">
+    <h2>Our stuff</h2>
+    <p>The XO name, logo, site design and our own art belong to XO. Please don't copy them or make it look like you speak for XO without asking us first.</p>
+  </section>
+
+  <section id="ending">
+    <h2>Leaving or removal</h2>
+    <p>You can stop using the site and ask us to delete your account at any time. We can suspend or remove accounts, sign-ups or posts that break these terms or the Discord rules. The <a class="inl" href="privacy.html">Privacy Policy</a> explains what happens to your information.</p>
+  </section>
+
+  <section id="nowarranty">
+    <h2>No guarantees</h2>
+    <p>We run this site for free in our spare time. It's offered "as is": it may go down, change, lose data or show something wrong, like an event time. Always double-check important times in Discord. As far as the law allows, XO and its members aren't responsible for losses from using the site, and nothing here takes away rights you have by law.</p>
+  </section>
+
+  <section id="changes">
+    <h2>Changes to these terms</h2>
+    <p>We may update these terms as the site grows. We'll change the date at the top and post about big changes in our Discord. If you keep using the site after that, the new terms apply.</p>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>Questions about these terms? Message a legion officer or the leader in the <a class="inl" href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">XO Discord server</a>.</p>
+  </section>
+</main>
+
+
+<footer class="foot">
+  <div class="foot-grid">
+    <nav class="fcol" aria-label="About XO">
+      <h4>About XO</h4>
+      <a href="/new/about.html">About</a>
+      <a href="#">Games</a>
+      <a href="#">Culture</a>
+      <a href="manga.html">Manga</a>
+      <a href="#">Teams</a>
+    </nav>
+    <nav class="fcol" aria-label="Social">
+      <h4>Social</h4>
+      <a href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">Discord</a>
+      <a href="#">TikTok</a>
+      <a href="#">YouTube</a>
+      <a href="#">Instagram</a>
+      <a href="#">X</a>
+    </nav>
+    <nav class="fcol" aria-label="Community">
+      <h4>Community</h4>
+      <a href="#">XOXO Legion</a>
+      <a href="#">Events</a>
+      <a href="#">Content</a>
+    </nav>
+    <nav class="fcol" aria-label="Support">
+      <h4>Support</h4>
+      <a href="#">FAQ</a>
+      <a href="#">Contact Us</a>
+      <a href="#">Community Rules</a>
+      <a href="#">Accessibility</a>
+    </nav>
+    <div class="fcol signup">
+      <h4>Get the latest updates and news from XO.</h4>
+      <div class="email">
+        <input type="email" placeholder="Email address" aria-label="Email address">
+        <button type="button" aria-label="Sign up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>© 2026 XO</span>
+    <span><a href="privacy.html">Privacy Policy</a> &amp; <a href="terms.html" aria-current="page">Terms of Service</a></span>
+  </div>
+</footer>
+
+<script src="header.js?v=12"></script>
+<script src="lang.js?v=4"></script>
+<script>
+/* highlight the section you're reading in the On this page box */
+(function () {
+  var links = [].slice.call(document.querySelectorAll('.legal-toc a'));
+  if (!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); }); });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  document.querySelectorAll('.legal section').forEach(function (s) { io.observe(s); });
+})();
+</script>
+</body>
+</html>

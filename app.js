@@ -116,7 +116,7 @@ const home = () => {
   ${credit}
   <section class="strip home" aria-label="${esc(s.short)}">
     <div class="ep glass"><button class="go" type="button" aria-label="See the games">${I.play}</button></div>
-    <div class="txt about"><p>${esc(s.plan)}</p><a class="more" href="${s.link ? esc(s.link) : s.board ? '#games' : '#events'}" ${s.link ? 'target="_blank" rel="noopener"' : ''} aria-label="${s.link ? 'Open the TWICE site' : 'See events'}">${I.arrow}</a></div>
+    <div class="txt about"><p>${esc(s.plan)}</p><a class="more" href="${s.link ? esc(s.link) : s.board ? '#games' : '#events'}" ${s.link ? 'target="_blank" rel="noopener"' : ''} aria-label="${s.link ? 'Open the XOXO legion hub' : 'See events'}">${I.arrow}</a></div>
     <div class="txt cast stats">${s.board ? stat('Community Members:', num(members), 'class="members"') + stat('Hours Played Together:', clock(), 'class="clock"')
       : stat(`${s.game} Players:`, num(s.players)) + (s.launch ? stat('Days Since Launch:', num(daysSince(s.launch)), `class="days" data-launch="${esc(s.launch)}"`) : stat('Launch:', esc(s.soon)))}
       <div class="arrows"><button class="prev" type="button" aria-label="Previous game">${I.left}</button><button class="next" type="button" aria-label="Next game">${I.right}</button></div></div>

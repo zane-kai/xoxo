@@ -11,10 +11,10 @@ window.XOXO = {
   slides: [
     { id: 'xoxo', name: 'GG', short: 'XOXO', kind: 'community', board: true,
       plan: 'XOXO is a Discord for people who play together. Pick a game, find your people, stay for the bad jokes.' },
-    { id: 'aion2', name: 'AION 2', short: 'AION 2', kind: 'MMORPG', tag: 'TWICE', art: 'art-aion3.webp', tilt: 'art-aion3-side.webp', col: 'art-aion3-col.webp',
-      plan: 'We play as the TWICE legion. Sieges, dungeons and a roster that knows your gear score better than you do.',
+    { id: 'aion2', name: 'AION 2', short: 'AION 2', kind: 'MMORPG', tag: 'XOXO', art: 'art-aion3.webp', tilt: 'art-aion3-side.webp', col: 'art-aion3-col.webp',
+      plan: 'We play as the XOXO legion. Sieges, dungeons and a roster that knows your gear score better than you do.',
       game: 'Aion 2', players: 210, launch: '2026-10-05',
-      link: 'https://twice-legion-hub.onrender.com' },
+      link: '/aion2' },
     { id: 'warcraft', name: 'WORLD OF\nWARCRAFT', short: 'WARCRAFT', kind: 'MMORPG', tag: 'Forever', art: 'art-wow.webp', tilt: 'art-wow-side.webp', col: 'art-wow-col.webp',
       plan: 'Keys on weeknights, raids when the calendar behaves. Alts welcome, repairs on you.',
       game: 'World of Warcraft', players: null, launch: '2004-11-23' },

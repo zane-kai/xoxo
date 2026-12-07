@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who We Are | XOXO</title>
+<meta name="description" content="XOXO is an active, welcoming MMO and FPS gaming community. We Dream and Deliver, and the party never ends.">
+<meta name="theme-color" content="#121212">
+<link rel="icon" type="image/png" href="/new/assets/xo-icon.png?v=3">
+<link rel="apple-touch-icon" href="/new/assets/xo-icon-180.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="header.css?v=16">
+<link rel="stylesheet" href="styles.css?v=26">
+<style>
+/* WHO WE ARE, laid out like an editorial "about us" page: a small sideways label on the left edge of each part,
+   big condensed statements, a row of photos you can slide through, a statement beside a photo, three pillars,
+   and a big photo beside the invite to join. XO's own dark look and red. */
+.wa{max-width:1480px;margin:0 auto;padding:calc(var(--head) + clamp(40px,5vw,80px)) var(--pad) clamp(80px,9vw,130px)}
+.wa-sec{display:grid;grid-template-columns:clamp(34px,4vw,64px) minmax(0,1fr);column-gap:clamp(16px,3vw,48px)}
+.wa-sec + .wa-sec{margin-top:clamp(90px,10vw,150px)}
+/* the sideways label */
+.wa-side{writing-mode:vertical-rl;transform:rotate(180deg);align-self:start;justify-self:start;padding-left:10px;border-left:2px solid var(--red);
+  font-family:var(--wide);font-stretch:125%;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.wa-big{font:900 clamp(44px,5.6vw,92px)/.9 var(--wide);font-stretch:62%;text-transform:uppercase;letter-spacing:.003em}
+.wa-big span{color:var(--red)}
+.wa-text{font-size:16.5px;line-height:1.65;color:rgba(244,244,244,.8)}
+.wa-text + .wa-text{margin-top:14px}
+
+/* 1. WHO WE ARE: statement, then a row of photos */
+.wa-intro .wa-big{max-width:15ch}
+.wa-intro .wa-text{margin-top:22px;max-width:560px}
+.wa-intro-link{display:inline-block;margin-top:22px}
+.wa-reel-wrap{position:relative;grid-column:1/-1;margin-top:clamp(36px,4vw,56px)}
+.wa-reel{--in:calc(clamp(34px,4vw,64px) + clamp(16px,3vw,48px));display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-left:var(--in);scroll-padding-left:var(--in)}
+.wa-reel::-webkit-scrollbar{display:none}
+.wa-reel figure{flex:none;width:clamp(260px,34vw,500px);margin:0;scroll-snap-align:start}
+.wa-reel img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#1a1a1a;border:1px solid rgba(255,255,255,.1)}
+.wa-reel figcaption{margin-top:12px;font-family:var(--wide);font-stretch:125%;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:rgba(244,244,244,.65)}
+.wa-arrow{position:absolute;top:calc(50% - 40px);width:48px;height:48px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.25);background:rgba(14,14,14,.85);cursor:pointer;transition:background .2s,border-color .2s,opacity .2s}
+.wa-arrow:hover{background:var(--red);border-color:var(--red)}
+.wa-arrow svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wa-arrow.prev{left:0}.wa-arrow.next{right:0}
+.wa-arrow[disabled]{opacity:0;pointer-events:none}
+
+/* 2. MISSION: statement on the left, a picture on the right */
+.wa-split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(30px,5vw,80px);align-items:center}
+.wa-split .wa-text{margin-top:22px;max-width:560px}
+.wa-photo{margin:0;border:1px solid rgba(255,255,255,.1);background:#1a1a1a;overflow:hidden}
+.wa-photo img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
+
+/* 3. VISION: one huge line across a dark band */
+.wa-vision{padding:clamp(40px,5vw,70px) 0;border-block:1px solid rgba(255,255,255,.1)}
+.wa-vision .wa-big{font-size:clamp(64px,9vw,156px);line-height:.85}
+.wa-vision .wa-text{margin-top:24px;max-width:640px;font-size:18px}
+.wa-vision .wa-text b{display:block;color:#fff;font-weight:600}
+
+/* 4. PILLARS: three pictures with a short word under each */
+.wa-pillars .sec-title{margin-bottom:clamp(24px,2.6vw,40px)}
+.wa-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.wa-card{position:relative;overflow:hidden;min-height:clamp(260px,24vw,360px);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(22px,2.4vw,36px);
+  border:1px solid rgba(255,255,255,.12);background:#161616;transition:border-color .25s,background .25s}
+.wa-card:hover{border-color:rgba(227,20,30,.6);background:radial-gradient(120% 120% at 100% 0%,rgba(227,20,30,.22),#161616 60%)}
+.wa-card .n{position:absolute;top:clamp(18px,2vw,28px);right:clamp(22px,2.4vw,36px);font:900 clamp(60px,6vw,100px)/1 var(--wide);font-stretch:62%;color:rgba(255,255,255,.06)}
+.wa-card h3{font:900 clamp(48px,5vw,84px)/.85 var(--wide);font-stretch:62%;text-transform:uppercase}
+.wa-card h3 span{color:var(--red)}
+.wa-card small{display:block;margin-top:12px;font-family:var(--wide);font-stretch:125%;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:rgba(244,244,244,.55)}
+.wa-card p{margin-top:12px;max-width:44ch;font-size:14.5px;line-height:1.6;color:rgba(244,244,244,.75)}
+
+/* 5. JOIN: a big picture on the left, the invite on the right */
+.wa-join{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,5vw,80px);align-items:center}
+.wa-join .wa-photo img{aspect-ratio:4/5}
+.wa-kick{font-family:var(--wide);font-stretch:125%;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.wa-join .wa-big{margin-top:16px;font-size:clamp(56px,7vw,118px);line-height:.85}
+.wa-join .wa-text{margin-top:22px;max-width:520px}
+.wa-join .cta{position:static;transform:none;margin-top:32px}
+.wa-join .cta:hover{transform:translateY(-2px)}
+
+@media (max-width:980px){
+  .wa-cards{grid-template-columns:minmax(0,1fr)}
+  .wa-card{min-height:0}
+  .wa-split,.wa-join{grid-template-columns:minmax(0,1fr)}
+  .wa-join .wa-photo{order:2}
+}
+@media (max-width:640px){
+  /* the sideways label turns into a small label above each part */
+  .wa-sec{grid-template-columns:minmax(0,1fr)}
+  .wa-side{writing-mode:horizontal-tb;transform:none;padding:0 0 0 10px;margin-bottom:16px}
+  .wa-reel{--in:0px}
+  .wa-reel figure{width:78vw}
+  .wa-arrow{display:none}
+  .wa-text,.wa-vision .wa-text{font-size:16px}
+  .wa-join .cta{height:58px;font-size:24px;padding:0 24px 0 18px}
+}
+@media (prefers-reduced-motion:reduce){.wa-card{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <!-- left: navigation. GAMES opens the drop-down menu below; the others don't do anything yet -->
+  <nav class="nav" aria-label="Main">
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-games">Games<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <a href="/new/about.html" class="nav-link" aria-current="page">Who we are</a>
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-content">Content<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </nav>
+
+  <!-- centre: the X heart O logo -->
+  <a href="./" class="logo" aria-label="XOXO, home">
+    <span class="ink" aria-hidden="true"></span>
+    <img class="heart" src="assets/xo-heart.png" alt="" aria-hidden="true">
+  </a>
+
+  <!-- right: language, friends, sign in -->
+  <div class="actions">
+    <button class="icon" type="button" aria-label="Language">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M4.5 7.5h15M4.5 16.5h15"/></svg>
+    </button>
+    <button class="icon" type="button" aria-label="Friends online">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/><circle cx="16.5" cy="7.5" r="3"/><path d="M15.5 13.2c3.4-.4 5.6 1.8 6 5.3"/></svg>
+    </button>
+    <!-- SIGN IN: Discord sign-in (shared with the Aion 2 hub). Once signed in it shows your Discord name and opens the hub. -->
+    <button class="signin" type="button">Sign in</button>
+  </div>
+
+  <!-- GAMES drop-down: opens under the header, after 100 Thieves' menus. Each link goes to the Games section for now. -->
+  <div class="mega" id="menu-games">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>Our games</h4>
+        <!-- red dot = an event for that game is live right now (matches the Event Schedule) -->
+        <a href="/aion2" data-game="0">Aion 2<i class="dot" aria-hidden="true"></i><span class="vh"> (live now)</span></a>
+        <a href="#games-title" data-game="1">World of Warcraft</a>
+        <a href="#games-title" data-game="2">Overwatch</a>
+        <a href="#games-title" class="all">View all games<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="mega-col">
+        <h4>Coming soon</h4>
+        <a href="#games-title" data-game="3">Minecraft<small>Cobblemon</small></a>
+        <a href="#games-title" data-game="4">Chrono Odyssey<small>Q2 2027</small></a>
+        <a href="#games-title" data-game="5">Guild Wars 3<small>Q3 2027</small></a>
+      </div>
+      <!-- preview: the original brush-stroke art of the game under the mouse (computers only); clicking it goes there too -->
+      <a href="#games-title" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('assets/menu-orig-aion3.webp')"></i><b>Aion 2</b><span>MMORPG · XOXO legion</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-wow.webp')"></i><b>World of Warcraft</b><span>MMORPG · Forever</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-ow3.webp')"></i><b>Overwatch</b><span>Hero shooter</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-mc2.webp')"></i><b>Minecraft</b><span>Coming soon · Cobblemon</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-chrono.webp')"></i><b>Chrono Odyssey</b><span>Coming Q2 2027</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-gw.webp')"></i><b>Guild Wars 3</b><span>Coming Q3 2027</span></div>
+      </a>
+    </div>
+  </div>
+  <!-- CONTENT drop-down: XO's own projects. Project X is the manga. -->
+  <div class="mega" id="menu-content">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>XO originals</h4>
+        <a href="/new/manga.html" data-game="0">Project X<small>Manga · Work in progress</small></a>
+        <a href="/new/manga.html#cast" data-game="1">Meet the cast</a>
+      </div>
+      <a href="/new/manga.html" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('/new/assets/projectx-crew-3.webp')"></i><b>Project X</b><span>Manga · Work in progress</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/projectx-cast-strip.webp')"></i><b>Meet the cast</b><span>Seven characters</span></div>
+      </a>
+    </div>
+  </div>
+</header>
+<!-- darkens the page while a menu is open; clicking it closes the menu -->
+<div class="menu-dim" aria-hidden="true"></div>
+
+<main class="wa">
+  <!-- 1. WHO WE ARE: the statement, then photos you can slide through -->
+  <section class="wa-sec wa-intro" aria-labelledby="wa-t1">
+    <p class="wa-side" aria-hidden="true">Who we are</p>
+    <div>
+      <h1 class="wa-big" id="wa-t1">The hub for all <span>XOXO</span> fans.</h1>
+      <p class="wa-text">Get the latest news about our teams, connect with fellow fans, and enjoy everything XOXO has to offer.</p>
+      <a class="more wa-intro-link" href="/new/#events-title">See the Event Schedule</a>
+    </div>
+    <div class="wa-reel-wrap">
+      <div class="wa-reel" tabindex="0" aria-label="Photos from XO">
+        <figure><img src="assets/who-lineup.webp" alt="XO members lined up after a Ludra clear" loading="lazy"><figcaption>Ludra Clear 1</figcaption></figure>
+        <figure><img src="assets/who-reflection.webp" alt="XO members posing on a mirror-like floor after a Ludra clear" loading="lazy"><figcaption>Ludra Clear 2</figcaption></figure>
+        <figure><img src="assets/who-hats-crop.webp" alt="XO members in matching red top hats on the Nyerk casting couch" loading="lazy"><figcaption>Nyerk Casting Couch</figcaption></figure>
+      </div>
+      <button class="wa-arrow prev" type="button" aria-label="Previous photos" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button class="wa-arrow next" type="button" aria-label="More photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+  </section>
+
+  <!-- 2. MISSION: what we're building -->
+  <section class="wa-sec" aria-labelledby="wa-t2">
+    <p class="wa-side" aria-hidden="true">Our mission</p>
+    <div class="wa-split">
+      <div>
+        <h2 class="wa-big" id="wa-t2">A community every gamer is <span>proud</span> to represent.</h2>
+        <p class="wa-text">At XOXO, we're building an active, welcoming MMO &amp; FPS community where gamers connect, compete, and grow together through fun activities, exciting events, and shared experiences.</p>
+        <p class="wa-text">Our goal is simple: create a community that every gamer is proud to be part of, and proud to represent.</p>
+      </div>
+      <figure class="wa-photo"><img src="assets/who-crowd.webp" alt="A crowd of XO members dressed alike in red top hats and long coats" loading="lazy" style="object-position:55% 50%"></figure>
+    </div>
+  </section>
+
+  <!-- 3. VISION -->
+  <section class="wa-sec" aria-labelledby="wa-t3">
+    <p class="wa-side" aria-hidden="true">Our vision</p>
+    <div class="wa-vision">
+      <h2 class="wa-big" id="wa-t3">We Dream <span>&amp;</span> Deliver.</h2>
+      <p class="wa-text"><b>Our vision for the future is bold.</b>We relentlessly push beyond players' expectations of what's possible in gaming.</p>
+    </div>
+  </section>
+
+  <!-- 4. PILLARS -->
+  <section class="wa-sec wa-pillars" aria-labelledby="wa-t4">
+    <p class="wa-side" aria-hidden="true">What we do</p>
+    <div>
+      <h2 class="sec-title" id="wa-t4">Our pillars</h2>
+      <div class="wa-cards">
+        <article class="wa-card">
+                    <span class="n" aria-hidden="true">01</span>
+          <div><h3>Connect<span>.</span></h3><small>Shared experiences</small>
+          <p>Find people who play what you play. Hang out in Discord, group up, and never queue alone.</p></div>
+        </article>
+        <article class="wa-card">
+                    <span class="n" aria-hidden="true">02</span>
+          <div><h3>Compete<span>.</span></h3><small>Exciting events</small>
+          <p>Sieges, raids and championship teams. When it's time to compete, we lock in together.</p></div>
+        </article>
+        <article class="wa-card">
+                    <span class="n" aria-hidden="true">03</span>
+          <div><h3>Grow<span>.</span></h3><small>Fun activities</small>
+          <p>From Best Dressed to Project X, our own manga, there's always something new to be part of.</p></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. JOIN: the party never ends -->
+  <section class="wa-sec" id="join" aria-labelledby="wa-t5">
+    <p class="wa-side" aria-hidden="true">Join XO</p>
+    <div class="wa-join">
+      <figure class="wa-photo"><img src="assets/who-legion.webp" alt="The whole XO legion together in Aion 2" loading="lazy" style="object-position:42% 50%"></figure>
+      <div>
+        <p class="wa-kick">Interested in joining XO? Now's your chance!</p>
+        <h2 class="wa-big" id="wa-t5">The party <span>never ends!</span></h2>
+        <p class="wa-text">We like to describe XO as one never-ending party. We're all about constant fun, good vibes, and building a community where everyone feels welcome.</p>
+        <p class="wa-text">If you're social, enjoy communicating with others, and want to be part of an active community, you'll fit right in with us.</p>
+        <a class="cta" href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.8C7 5.4 9 4.9 10 4.9l.6 1.2h2.8l.6-1.2c1 0 3 .5 5 1.9 1.8 3 2.4 6.2 2.2 9.3-1.6 1.2-3.3 2-5 2.4l-1-1.6c-2.2.6-4.2.6-6.4 0l-1 1.6c-1.7-.4-3.4-1.2-5-2.4-.2-3.1.4-6.3 2.2-9.3Z"/><ellipse cx="8.9" cy="12.3" rx="1.5" ry="1.7" class="eye"/><ellipse cx="15.1" cy="12.3" rx="1.5" ry="1.7" class="eye"/></svg>
+          <span>Let's Go XO!</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-grid">
+    <nav class="fcol" aria-label="About XO">
+      <h4>About XO</h4>
+      <a href="/new/about.html" aria-current="page">About</a>
+      <a href="#">Games</a>
+      <a href="#">Culture</a>
+      <a href="manga.html">Manga</a>
+      <a href="#">Teams</a>
+    </nav>
+    <nav class="fcol" aria-label="Social">
+      <h4>Social</h4>
+      <a href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">Discord</a>
+      <a href="#">TikTok</a>
+      <a href="#">YouTube</a>
+      <a href="#">Instagram</a>
+      <a href="#">X</a>
+    </nav>
+    <nav class="fcol" aria-label="Community">
+      <h4>Community</h4>
+      <a href="#">XOXO Legion</a>
+      <a href="#">Events</a>
+      <a href="#">Content</a>
+    </nav>
+    <nav class="fcol" aria-label="Support">
+      <h4>Support</h4>
+      <a href="#">FAQ</a>
+      <a href="#">Contact Us</a>
+      <a href="#">Community Rules</a>
+      <a href="#">Accessibility</a>
+    </nav>
+    <div class="fcol signup">
+      <h4>Get the latest updates and news from XO.</h4>
+      <div class="email">
+        <input type="email" placeholder="Email address" aria-label="Email address">
+        <button type="button" aria-label="Sign up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="foot-base">
+    <span>© 2026 XO</span>
+    <span><a href="privacy.html">Privacy Policy</a> &amp; <a href="terms.html">Terms of Service</a></span>
+  </div>
+</footer>
+
+<script src="header.js?v=12"></script>
+<script src="lang.js?v=4"></script>
+<script>
+/* the photo row: arrows slide it one photo at a time and hide at either end */
+(function () {
+  var reel = document.querySelector('.wa-reel'); if (!reel) return;
+  var prev = document.querySelector('.wa-arrow.prev'), next = document.querySelector('.wa-arrow.next');
+  function step() { var f = reel.querySelector('figure'); return f ? f.getBoundingClientRect().width + 10 : 300; }
+  function update() {
+    prev.disabled = reel.scrollLeft < 4;
+    next.disabled = reel.scrollLeft + reel.clientWidth > reel.scrollWidth - 4;
+  }
+  prev.addEventListener('click', function () { reel.scrollBy({ left: -step(), behavior: 'smooth' }); });
+  next.addEventListener('click', function () { reel.scrollBy({ left: step(), behavior: 'smooth' }); });
+  reel.addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  update();
+})();
+</script>
+</body>
+</html>

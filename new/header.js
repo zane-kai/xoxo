@@ -1,42 +1,48 @@
 /* XO site header: the GAMES drop-down and the Discord SIGN IN button. Shared by every page. */
-/* GAMES drop-down: press GAMES to open or close it.
-   It also closes when you press a link in it, click anywhere else, or press Esc. */
+/* GAMES and CONTENT drop-downs: press the word to open or close its menu.
+   A menu also closes when you press a link in it, click anywhere else, press Esc, or open the other menu. */
 (function () {
-  var btn = document.querySelector('[aria-controls="menu-games"]'), menu = document.getElementById('menu-games');
-  if (!btn || !menu) return;
-  /* preview: hovering (or tabbing to) a game shows its art on the right */
-  var shots = menu.querySelectorAll('.mp'), picks = menu.querySelectorAll('[data-game]');
-  var preview = menu.querySelector('.mega-preview');
-  function show(i) {
-    shots.forEach(function (s, j) { s.classList.toggle('on', j === i); });
-    picks.forEach(function (a) {
-      var on = +a.dataset.game === i;
-      a.classList.toggle('cur', on);
-      if (on && preview) preview.href = a.getAttribute('href');   /* clicking the art goes where that game's link goes */
-    });
-  }
-  picks.forEach(function (a) {
-    a.addEventListener('pointerenter', function () { show(+a.dataset.game); });
-    a.addEventListener('focus', function () { show(+a.dataset.game); });
-  });
-
-  /* number each line so they slide in one after another */
-  menu.querySelectorAll('.mega-col').forEach(function (col) {
-    Array.prototype.forEach.call(col.children, function (el, i) { el.style.setProperty('--i', i); });
-  });
-
   var top = document.querySelector('.top'), dim = document.querySelector('.menu-dim');
-  function set(open) {
-    if (open) show(0);   /* each time it opens, start on the first game */
-    btn.setAttribute('aria-expanded', open); menu.classList.toggle('open', open);
-    top.classList.toggle('menu-open', open);   /* header goes solid */
-    if (dim) dim.classList.toggle('on', open);  /* page behind darkens */
-  }
-  btn.addEventListener('click', function () { set(btn.getAttribute('aria-expanded') !== 'true'); });
-  menu.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
-  document.addEventListener('click', function (e) { if (!menu.contains(e.target) && !btn.contains(e.target)) set(false); });
+  var all = [];
+  document.querySelectorAll('.nav-link[aria-controls]').forEach(function (btn) {
+    var menu = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!menu) return;
+    /* preview: hovering (or tabbing to) a line shows its art on the right */
+    var shots = menu.querySelectorAll('.mp'), picks = menu.querySelectorAll('[data-game]');
+    var preview = menu.querySelector('.mega-preview');
+    function show(i) {
+      shots.forEach(function (s, j) { s.classList.toggle('on', j === i); });
+      picks.forEach(function (a) {
+        var on = +a.dataset.game === i;
+        a.classList.toggle('cur', on);
+        if (on && preview) preview.href = a.getAttribute('href');   /* clicking the art goes where that line's link goes */
+      });
+    }
+    picks.forEach(function (a) {
+      a.addEventListener('pointerenter', function () { show(+a.dataset.game); });
+      a.addEventListener('focus', function () { show(+a.dataset.game); });
+    });
+    /* number each line so they slide in one after another */
+    menu.querySelectorAll('.mega-col').forEach(function (col) {
+      Array.prototype.forEach.call(col.children, function (el, i) { el.style.setProperty('--i', i); });
+    });
+    var m = { btn: btn, menu: menu, set: function (open) {
+      if (open) { show(0); all.forEach(function (o) { if (o !== m) o.set(false); }); }   /* each time it opens, start on the first line */
+      btn.setAttribute('aria-expanded', open); menu.classList.toggle('open', open);
+      var any = all.some(function (o) { return o.menu.classList.contains('open'); });
+      top.classList.toggle('menu-open', any);   /* header goes solid */
+      if (dim) dim.classList.toggle('on', any);  /* page behind darkens */
+    } };
+    all.push(m);
+    btn.addEventListener('click', function () { m.set(btn.getAttribute('aria-expanded') !== 'true'); });
+    menu.addEventListener('click', function (e) { if (e.target.closest('a')) m.set(false); });
+  });
+  document.addEventListener('click', function (e) {
+    all.forEach(function (m) { if (!m.menu.contains(e.target) && !m.btn.contains(e.target)) m.set(false); });
+  });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { set(false); btn.focus(); }
+    if (e.key !== 'Escape') return;
+    all.forEach(function (m) { if (m.btn.getAttribute('aria-expanded') === 'true') { m.set(false); m.btn.focus(); } });
   });
 })();
 
@@ -44,7 +50,7 @@
    Games menu's red "live" dot and the home page's Event Schedule, so they are fetched once.
    Officers set a date and start time in Pacific; there is no end time, so an event counts
    as live for 2 hours from its start. window.xoEvents is a promise of
-   [{ title, game, content, start: Date, live: true/false }], soonest first, finished ones left out,
+   [{ title, kind (event, siege or raid), game, content, start: Date, live: true/false }], soonest first, finished ones left out,
    or null when the server can't be reached (a plain file preview). */
 window.xoEvents = (function () {
   var LIVE_MS = 2 * 3600 * 1000;
@@ -67,7 +73,7 @@ window.xoEvents = (function () {
       var now = Date.now();
       return d.events.map(function (e) {
         var start = pacific(e.day, e.time);
-        return { title: e.title, game: e.game, content: e.content, start: start, live: start.getTime() <= now && now < start.getTime() + LIVE_MS };
+        return { title: e.title, kind: e.kind || "event", mine: !!e.mine, game: e.game, content: e.content, start: start, live: start.getTime() <= now && now < start.getTime() + LIVE_MS };
       }).filter(function (e) { return e.start.getTime() + LIVE_MS > now; })
         .sort(function (a, b) { return a.start - b.start; });
     })
@@ -76,7 +82,7 @@ window.xoEvents = (function () {
   /* Games menu: the red dot next to Aion 2 shows only while one of its events is live */
   got.then(function (list) {
     var live = !!(list && list.some(function (e) { return e.live && e.game === 'Aion 2'; }));
-    document.querySelectorAll('.mega-col a[data-game="0"]').forEach(function (a) { a.classList.toggle('live', live); });
+    document.querySelectorAll('#menu-games .mega-col a[data-game="0"]').forEach(function (a) { a.classList.toggle('live', live); });
   });
   return got;
 })();

@@ -22,9 +22,12 @@
   position: fixed; z-index: 50; top: 0; left: 0; right: 0; height: var(--head);
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
   padding: 0 var(--pad);
-  background: rgba(18, 18, 18, .86);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);   /* translucent, no line underneath */
+  /* see-through on every page: no bar, just a soft fade so the menu stays readable over whatever scrolls under it */
+  background: linear-gradient(rgba(14, 14, 14, .82), rgba(14, 14, 14, .45) 55%, rgba(14, 14, 14, 0));
 }
+/* no bar behind them, so the words, icons and logo get a soft shadow to stay readable over pictures and text */
+.top .nav-link, .top .icon, .top .logo { filter: drop-shadow(0 1px 8px rgba(0, 0, 0, .85)); }
+.top.menu-open .nav-link, .top.menu-open .icon, .top.menu-open .logo { filter: none; }
 
 /* nav: white text, soft glow and a red line on hover */
 .nav { display: flex; gap: 10px; justify-self: start; }
@@ -129,6 +132,7 @@
   transform: scale(1.03); transition: transform .6s cubic-bezier(.2, .8, .2, 1);
 }
 .mp.on i { transform: none; }
+#menu-content .mp i { background-size: cover; background-color: #545741; }   /* Content menu: the sketches fill the box */
 .mega-preview:hover .mp.on i { transform: scale(1.02); }
 .mp b { font-family: var(--wide); font-stretch: 125%; font-size: clamp(18px, 1.5vw, 24px); font-weight: 900; text-transform: uppercase; line-height: 1; }
 .mp span { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(244, 244, 244, .6); }
@@ -164,9 +168,9 @@
   font: 500 13px/1.4 'Inter', system-ui, sans-serif; color: var(--white); transition: opacity .5s;
 }
 .signin-note.gone { opacity: 0; }
-/* signed in: Discord picture and name in a dark pill (red ring on the picture keeps the brand colour) */
-.signin.in { display: inline-flex; align-items: center; gap: 9px; padding: 0 16px 0 5px; background: #262626; }
-.signin.in:hover { filter: none; background: #303030; }
+/* signed in: Discord picture and name, still in the red pill (white ring so the picture stands out on red) */
+.signin.in { display: inline-flex; align-items: center; gap: 9px; padding: 0 16px 0 5px; }
+.signin.in .me-pic { box-shadow: 0 0 0 2px #fff; background: #8f0b12; }
 .me-pic {
   flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--red);
   display: grid; place-items: center; background: var(--red); color: #fff; font-size: 12px;
@@ -198,12 +202,34 @@
 /* officers: how many members are waiting for approval */
 .me-badge {
   position: absolute; top: -4px; left: 22px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-  display: grid; place-items: center; background: var(--red); color: #fff; box-shadow: 0 0 0 2px var(--bg);
+  display: grid; place-items: center; background: #fff; color: var(--red); box-shadow: 0 0 0 2px var(--bg);
   font: 800 10px/1 'Inter', system-ui, sans-serif; letter-spacing: 0;
 }
 .me-menu .me-wait { color: #fff; background: rgba(227, 20, 30, .14); border-bottom: 1px solid rgba(255, 255, 255, .08); }
 .me-menu .me-wait::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 9px; border-radius: 50%; background: var(--red); vertical-align: 1px; }
 .me-menu .me-wait:hover { background: rgba(227, 20, 30, .24); }
+
+/* language menu: opens under the globe (lang.js). The language in use is red with a tick, like Riot's. */
+.lang-menu {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 60; width: 240px; max-width: calc(100vw - 24px);
+  max-height: min(430px, 70vh); overflow-y: auto; overscroll-behavior: contain; padding: 6px 0;
+  background: rgba(14, 14, 14, .98); border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 20px 50px rgba(0, 0, 0, .55);
+  opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .18s, transform .18s, visibility .18s;
+  scrollbar-width: thin; scrollbar-color: #3a3a3a transparent;
+}
+.lang-menu.open { opacity: 1; visibility: visible; transform: none; }
+.lang-menu button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 13px 18px;
+  font-family: var(--wide); font-stretch: 125%; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  color: rgba(244, 244, 244, .62); transition: background .15s, color .15s;
+}
+.lang-menu button:hover, .lang-menu button:focus-visible { background: rgba(255, 255, 255, .06); color: var(--white); outline: none; }
+.lang-menu button.cur { color: var(--red); }
+.lang-menu svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
+.lang-menu button.cur svg { visibility: visible; }
+.icon[aria-expanded="true"] { background: rgba(255, 255, 255, .08); }
+/* Privacy Policy and Terms: "this page is only in English for now" when another language is picked */
+.lang-note { margin-top: 10px; font: 500 13px/1.4 'Inter', system-ui, sans-serif; color: rgba(244, 244, 244, .6); }
 
 @keyframes pulse { to { box-shadow: 0 0 0 9px rgba(227, 20, 30, 0); } }
 

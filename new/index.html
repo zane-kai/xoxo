@@ -6,21 +6,22 @@
 <title>XOXO</title>
 <meta name="description" content="XOXO, a gaming community on Discord.">
 <meta name="theme-color" content="#121212">
-<link rel="icon" type="image/svg+xml" href="../assets/icon.svg?v=3">
+<link rel="icon" type="image/png" href="/new/assets/xo-icon.png?v=3">
+<link rel="apple-touch-icon" href="/new/assets/xo-icon-180.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="header.css?v=9">
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="header.css?v=16">
+<link rel="stylesheet" href="styles.css?v=27">
 </head>
-<body>
+<body class="home">
 
 <header class="top">
   <!-- left: navigation. GAMES opens the drop-down menu below; the others don't do anything yet -->
   <nav class="nav" aria-label="Main">
     <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-games">Games<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-    <a href="#" class="nav-link">Who we are</a>
-    <a href="#" class="nav-link">Content</a>
+    <a href="/new/about.html" class="nav-link">Who we are</a>
+    <button class="nav-link" type="button" aria-expanded="false" aria-controls="menu-content">Content<svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </nav>
 
   <!-- centre: the X heart O logo -->
@@ -50,11 +51,11 @@
         <a href="/aion2" data-game="0">Aion 2<i class="dot" aria-hidden="true"></i><span class="vh"> (live now)</span></a>
         <a href="#games-title" data-game="1">World of Warcraft</a>
         <a href="#games-title" data-game="2">Overwatch</a>
-        <a href="#games-title" data-game="3">Minecraft</a>
         <a href="#games-title" class="all">View all games<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
       </div>
       <div class="mega-col">
         <h4>Coming soon</h4>
+        <a href="#games-title" data-game="3">Minecraft<small>Cobblemon</small></a>
         <a href="#games-title" data-game="4">Chrono Odyssey<small>Q2 2027</small></a>
         <a href="#games-title" data-game="5">Guild Wars 3<small>Q3 2027</small></a>
       </div>
@@ -63,9 +64,23 @@
         <div class="mp on"><i style="background-image:url('assets/menu-orig-aion3.webp')"></i><b>Aion 2</b><span>MMORPG · XOXO legion</span></div>
         <div class="mp"><i style="background-image:url('assets/menu-orig-wow.webp')"></i><b>World of Warcraft</b><span>MMORPG · Forever</span></div>
         <div class="mp"><i style="background-image:url('assets/menu-orig-ow3.webp')"></i><b>Overwatch</b><span>Hero shooter</span></div>
-        <div class="mp"><i style="background-image:url('assets/menu-orig-mc2.webp')"></i><b>Minecraft</b><span>Sandbox · Cobblemon</span></div>
+        <div class="mp"><i style="background-image:url('assets/menu-orig-mc2.webp')"></i><b>Minecraft</b><span>Coming soon · Cobblemon</span></div>
         <div class="mp"><i style="background-image:url('assets/menu-orig-chrono.webp')"></i><b>Chrono Odyssey</b><span>Coming Q2 2027</span></div>
         <div class="mp"><i style="background-image:url('assets/menu-orig-gw.webp')"></i><b>Guild Wars 3</b><span>Coming Q3 2027</span></div>
+      </a>
+    </div>
+  </div>
+  <!-- CONTENT drop-down: XO's own projects. Project X is the manga. -->
+  <div class="mega" id="menu-content">
+    <div class="mega-inner">
+      <div class="mega-col">
+        <h4>XO originals</h4>
+        <a href="/new/manga.html" data-game="0">Project X<small>Manga · Work in progress</small></a>
+        <a href="/new/manga.html#cast" data-game="1">Meet the cast</a>
+      </div>
+      <a href="/new/manga.html" class="mega-preview" tabindex="-1" aria-hidden="true">
+        <div class="mp on"><i style="background-image:url('/new/assets/projectx-crew-3.webp')"></i><b>Project X</b><span>Manga · Work in progress</span></div>
+        <div class="mp"><i style="background-image:url('/new/assets/projectx-cast-strip.webp')"></i><b>Meet the cast</b><span>Seven characters</span></div>
       </a>
     </div>
   </div>
@@ -73,14 +88,17 @@
 <!-- darkens the page while a menu is open; clicking it closes the menu -->
 <div class="menu-dim" aria-hidden="true"></div>
 
-<main>
+<main data-i18n>
 <!-- first screen: the button and the ticker -->
 <section class="hero">
 <div class="stage">
-  <button class="cta" type="button">
+  <!-- a few red petals drifting down over the banner (script at the bottom) -->
+  <canvas class="petals" aria-hidden="true"></canvas>
+  <!-- joins the XO Discord server (opens in a new tab) -->
+  <a class="cta" href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.8C7 5.4 9 4.9 10 4.9l.6 1.2h2.8l.6-1.2c1 0 3 .5 5 1.9 1.8 3 2.4 6.2 2.2 9.3-1.6 1.2-3.3 2-5 2.4l-1-1.6c-2.2.6-4.2.6-6.4 0l-1 1.6c-1.7-.4-3.4-1.2-5-2.4-.2-3.1.4-6.3 2.2-9.3Z"/><ellipse cx="8.9" cy="12.3" rx="1.5" ry="1.7" class="eye"/><ellipse cx="15.1" cy="12.3" rx="1.5" ry="1.7" class="eye"/></svg>
     <span>Let's Go XO!</span>
-  </button>
+  </a>
 </div>
 
 <!-- bottom: the moving train of text -->
@@ -102,6 +120,7 @@
       <span>Upcoming events</span>
       <a href="/aion2#calendar" class="view-all">View all <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
     </div>
+    <div class="ev-legend" aria-label="What the colors mean"><span><i class="k-event"></i>Legion event</span><span><i class="k-siege"></i>Abyss Siege</span><span><i class="k-raid"></i>Ludra raid (yours, or with open spots)</span></div>
     <div id="ev-list" aria-live="polite"><div class="ev-empty">Loading events…</div></div>
   </div>
 </section>
@@ -115,7 +134,7 @@
     <article class="gcard"><div class="art" style="background-image:url('../assets/art-aion3-col.webp');--y:53%"></div><h3>Aion 2</h3><p>MMORPG · XOXO legion</p></article>
     <article class="gcard"><div class="art" style="background-image:url('../assets/art-wow-col.webp');--y:39%"></div><h3>World of Warcraft</h3><p>MMORPG · Forever</p></article>
     <article class="gcard"><div class="art" style="background-image:url('../assets/art-ow3-col.webp');--y:53%"></div><h3>Overwatch</h3><p>Hero shooter</p></article>
-    <article class="gcard"><div class="art" style="background-image:url('../assets/art-mc2-col.webp');--y:43%"></div><h3>Minecraft</h3><p>Sandbox · Cobblemon</p></article>
+    <article class="gcard"><div class="art" style="background-image:url('../assets/art-mc2-col.webp');--y:43%"></div><h3>Minecraft</h3><p>Coming soon · Cobblemon</p></article>
     <article class="gcard"><div class="art" style="background-image:url('../assets/art-chrono2-col.webp');--y:16%"></div><h3>Chrono Odyssey</h3><p>Coming Q2 2027</p></article>
     <article class="gcard"><div class="art" style="background-image:url('../assets/art-gw3-col.webp');--y:37%"></div><h3>Guild Wars 3</h3><p>Coming Q3 2027</p></article>
   </div>
@@ -133,10 +152,10 @@
       <a href="#" class="more">Explore culture</a>
     </article>
     <article class="card">
-      <div class="pic"><img class="photo" src="assets/about-manga-2.webp" alt="Pencil sketch of characters from the XO manga, a work in progress" loading="lazy"></div>
-      <h3>Manga</h3>
-      <p>Our other obsession. From the classics to hidden gems, we read, rank and argue about manga and anime together.</p>
-      <a href="#" class="more">Explore manga</a>
+      <div class="pic"><img class="photo" src="assets/about-manga-2.webp" alt="Pencil sketch of four Project X characters" loading="lazy"></div>
+      <h3>Project X</h3>
+      <p>Our own manga, starring our guild. The cast is drawn, the story is in the works, and animators and artists are helping us bring it to life. Stick around and you could end up in it.</p>
+      <a href="manga.html" class="more">Explore Project X</a>
     </article>
     <article class="card">
       <div class="pic"><img class="photo" src="assets/about-teams.webp" alt="A championship trophy on stage under bright lights" loading="lazy"></div>
@@ -153,15 +172,15 @@
   <div class="foot-grid">
     <nav class="fcol" aria-label="About XO">
       <h4>About XO</h4>
-      <a href="#">About</a>
+      <a href="/new/about.html">About</a>
       <a href="#">Games</a>
       <a href="#">Culture</a>
-      <a href="#">Manga</a>
+      <a href="manga.html">Manga</a>
       <a href="#">Teams</a>
     </nav>
     <nav class="fcol" aria-label="Social">
       <h4>Social</h4>
-      <a href="#">Discord</a>
+      <a href="https://discord.gg/eQauypRSg9" target="_blank" rel="noopener">Discord</a>
       <a href="#">TikTok</a>
       <a href="#">YouTube</a>
       <a href="#">Instagram</a>
@@ -190,11 +209,12 @@
   </div>
   <div class="foot-base">
     <span>© 2026 XO</span>
-    <span><a href="#">Privacy Policy</a> &amp; <a href="#">Terms of Service</a></span>
+    <span><a href="privacy.html">Privacy Policy</a> &amp; <a href="terms.html">Terms of Service</a></span>
   </div>
 </footer>
 
-<script src="header.js?v=9"></script>
+<script src="header.js?v=14"></script>
+<script src="lang.js?v=4"></script>
 <script>
 /* Event Schedule: the next 5 events from the legion calendar (header.js loads them as window.xoEvents).
    Times show in the visitor's own time zone. An event is "Live" for 2 hours from its start. */
@@ -203,21 +223,27 @@
   if (!box || !window.xoEvents) return;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function when(d) {
-    var day = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
-    return day + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+    var loc = window.xoLocale ? window.xoLocale() : 'en-US';   /* the language picked under the globe (lang.js) */
+    var day = d.toLocaleDateString(loc, { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
+    return day + ' · ' + d.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
   }
-  window.xoEvents.then(function (list) {
+  var got = null;
+  document.addEventListener('xo:lang', function () { if (got) draw(got); });   /* new language: redraw the dates */
+  window.xoEvents.then(function (list) { got = list; draw(list); });
+  function draw(list) {
     if (!list) { box.innerHTML = '<div class="ev-empty">Events could not be loaded right now.</div>'; return; }
     if (!list.length) { box.innerHTML = '<div class="ev-empty">Nothing scheduled right now. Check back soon.</div>'; return; }
+    var KIND = { event: ['Event', '/aion2#calendar'], siege: ['Abyss Siege', '/aion2#siege'], raid: ['Your raid', '/aion2#ludra'] };
     box.innerHTML = list.slice(0, 5).map(function (e) {
-      return '<div class="ev">' +
-        '<div class="ev-game"><span class="tag">' + esc(e.game) + '</span></div>' +
+      var k = KIND[e.kind] ? e.kind : 'event';
+      return '<div class="ev k-' + k + '">' +
+        '<div class="ev-game"><span class="tag">' + esc(e.game) + '</span><span class="ev-kind">' + (k === 'raid' ? (e.mine ? 'Your raid' : 'Open raid') : KIND[k][0]) + '</span></div>' +
         '<div class="ev-info"><h3>' + esc(e.title) + '</h3><p>' + esc(e.content || 'XOXO legion event') + '</p></div>' +
         '<div class="ev-when">' + (e.live ? '<span class="live"><i></i>Live</span>' : '<time datetime="' + e.start.toISOString() + '">' + esc(when(e.start)) + '</time>') + '</div>' +
-        '<a class="watch" href="/aion2#calendar">Details</a>' +
+        '<a class="watch" href="' + KIND[k][1] + '">Details</a>' +
       '</div>';
     }).join('');
-  });
+  }
 })();
 </script>
 <script>
@@ -285,6 +311,104 @@
 
   addEventListener('resize', render);
   render(); requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* Petals: red blossom petals drifting down over the first screen, kept subtle.
+   - Depth: most petals are small, faint and slow, far behind; now and then one or two bigger,
+     softly blurred ones drift past close up.
+   - They fall from anywhere along the top, so they cover the whole banner,
+     fade in at the top and fade out near the bottom, so none pops in or out.
+   - Every so often a light breeze pushes them all sideways for a moment.
+   - Fewer on phones. Stops while the first screen is out of sight or the tab is hidden, and doesn't run
+     at all for people who turn off motion in their system settings. */
+(function () {
+  var cv = document.querySelector('.stage .petals');
+  if (!cv || !cv.getContext || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, list = [], on = true, last = 0, clock = 0;
+  var COLORS = ['255,92,92', '235,40,48', '255,135,135', '214,24,36'];
+  var canBlur = 'filter' in ctx;
+  var breeze = 0, gustAt = 6 + Math.random() * 6, gust = null;   /* gust: { t, len, power } */
+
+  function size() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var want = W < 700 ? 14 : Math.round(Math.min(36, W / 50));   /* 14 on phones, up to 36 on big screens */
+    while (list.length < want) list.push(make(true));
+    list.length = want;
+  }
+  /* where a petal starts: mostly under the blossom branches in the top corners */
+  function startX() {
+    return -W * .15 + Math.random() * W * 1.1;             /* anywhere across the top (a bit left, since they drift right) */
+  }
+  function make(midway) {
+    var near = Math.random() < .14;                        /* about 1 in 7 is close up */
+    var depth = near ? 1 : .35 + Math.random() * .4;       /* 1 = close, smaller = far */
+    var p = {
+      depth: depth, near: near,
+      x: startX(), y: -10 - Math.random() * 40,
+      r: near ? 11 + Math.random() * 5 : 3.5 + depth * 5,  /* far ones small, close ones big */
+      vy: 8 + depth * 22, vx: 4 + depth * 8,               /* far ones slow */
+      sway: Math.random() * 6.28, swaySpeed: .5 + Math.random() * .7,
+      rot: Math.random() * 6.28, spin: (Math.random() - .5) * (.6 + depth),
+      flip: Math.random() * 6.28, flipSpeed: .8 + Math.random() * 1.2,
+      peak: near ? .4 : .35 + depth * .35,                 /* how solid it gets at its brightest */
+      fadeAt: H * (.7 + Math.random() * .2),               /* starts fading out near the bottom */
+      age: 0, c: COLORS[(Math.random() * COLORS.length) | 0]
+    };
+    if (midway) { p.y = Math.random() * H * .9; p.age = 2; }   /* first load: already falling */
+    return p;
+  }
+  function alpha(p) {
+    var a = Math.min(1, p.age / 1.6);                                  /* fade in over ~1.6 s */
+    if (p.y > p.fadeAt) a *= Math.max(0, 1 - (p.y - p.fadeAt) / (H * .15));   /* fade out */
+    return a * p.peak;
+  }
+  function draw(p, a) {   /* a soft teardrop with a little notch at the tip, squashed as it turns over */
+    if (a <= 0) return;
+    ctx.save();
+    if (p.near && canBlur) ctx.filter = 'blur(2px)';
+    ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, .35 + .65 * Math.abs(Math.cos(p.flip)));
+    ctx.fillStyle = 'rgba(' + p.c + ',' + a + ')';
+    var r = p.r;
+    ctx.beginPath();
+    ctx.moveTo(0, r);
+    ctx.bezierCurveTo(r * 1.1, r * .4, r * .9, -r * .8, r * .25, -r);
+    ctx.lineTo(0, -r * .7);
+    ctx.lineTo(-r * .25, -r);
+    ctx.bezierCurveTo(-r * .9, -r * .8, -r * 1.1, r * .4, 0, r);
+    ctx.fill();
+    if (!p.near) { ctx.strokeStyle = 'rgba(255,220,220,' + a * .45 + ')'; ctx.lineWidth = .8; ctx.stroke(); }   /* faint light edge */
+    ctx.restore();
+  }
+  function frame(t) {
+    var dt = last ? Math.min(.05, (t - last) / 1000) : 0; last = t;
+    if (on && !document.hidden) {
+      clock += dt;
+      /* breeze: every 10-15 s, a 3-4 s push to the right that eases in and out */
+      if (!gust && clock > gustAt) gust = { t: 0, len: 3 + Math.random(), power: 28 + Math.random() * 20 };
+      if (gust) {
+        gust.t += dt;
+        breeze = gust.power * Math.sin(Math.PI * Math.min(1, gust.t / gust.len));
+        if (gust.t >= gust.len) { gust = null; breeze = 0; gustAt = clock + 10 + Math.random() * 5; }
+      }
+      ctx.clearRect(0, 0, W, H);
+      /* far ones first, so close ones pass in front */
+      list.sort(function (a, b) { return a.depth - b.depth; });
+      list.forEach(function (p, i) {
+        p.age += dt; p.sway += p.swaySpeed * dt; p.flip += p.flipSpeed * dt; p.rot += p.spin * dt;
+        p.y += p.vy * dt; p.x += (p.vx + Math.sin(p.sway) * 14 * p.depth + breeze * p.depth) * dt;
+        var a = alpha(p);
+        if (p.y > H + 30 || p.x > W + 30 || (p.y > p.fadeAt && a <= 0)) { list[i] = make(false); return; }
+        draw(p, a);
+      });
+    } else last = 0;
+    requestAnimationFrame(frame);
+  }
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { on = e[0].isIntersecting; }).observe(cv);
+  addEventListener('resize', size);
+  size(); requestAnimationFrame(frame);
 })();
 </script>
 </body>
